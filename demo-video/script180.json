@@ -1,0 +1,22 @@
+[
+ {"id": 1, "say": "Picture a mother at a market in Calabar. Her family needs to eat, but food has become expensive."},
+ {"id": 2, "say": "In Cross River State, food prices rose about sixteen percent in one year. If her income stays the same, her money buys less."},
+ {"id": 3, "say": "Say she has fifteen thousand naira for food this week. She buys rice, beans, yam, garry and onions. And the money is finished."},
+ {"id": 4, "say": "Nothing is left to save. Nothing for school, transport or an emergency. And next week, it starts again."},
+ {"id": 5, "say": "So some families cut back. Smaller portions. Fewer meals. Or going without the food they cannot afford."},
+ {"id": 6, "say": "Prices keep changing, so it is hard to know what is good value this week. A price app can show a list, but the family still has to work out what to do."},
+ {"id": 7, "say": "Our answer is simple. We just give tips. One free WhatsApp message a week, to help the money go further."},
+ {"id": 8, "say": "Here is how it works. Each week, we visit two Calabar markets and write down the prices of five foods."},
+ {"id": 9, "say": "Food is sold in buckets, bags and cups. So we turn every price into naira per kilo, to compare them fairly."},
+ {"id": 10, "say": "Rice usually costs about two point two times as much as garry. In this example, it is two point six times. That is unusual, so a swap makes sense."},
+ {"id": 11, "say": "A person checks the tip. Then the family gets it. Swap one kilo of rice for garry, and save about fifteen hundred naira."},
+ {"id": 12, "say": "Now look at the same family. One kilo less rice, one kilo more garry. The food costs thirteen thousand, five hundred. And fifteen hundred naira is left."},
+ {"id": 13, "say": "She can save it, or use it for something else her family needs. One small tip, and she decides."},
+ {"id": 14, "say": "Another week, the tip could say where to buy. Garry is cheaper at the other market, but check the transport cost."},
+ {"id": 15, "say": "Or it could be a warning. Onions jumped this week, so buy only what you need."},
+ {"id": 16, "say": "And when nothing stands out, we say so. Buy as normal."},
+ {"id": 17, "say": "We do not guess future prices. We tested that, and it was right only about half the time. So our tips use prices we have checked."},
+ {"id": 18, "say": "This is still an idea. No family has received a tip yet. Our next step is a small test with five to ten Calabar families."},
+ {"id": 19, "say": "Our goal is that at least half of them say a tip changed something they bought."},
+ {"id": 20, "say": "Calabar Food Tips. Food is expensive. One free tip a week can help families choose better."}
+]

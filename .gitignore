@@ -1,0 +1,12 @@
+# Keys and family phone numbers must never be uploaded
+.env
+data/
+node_modules/
+# Large video files
+*.mp4
+*.mp3
+# Out-of-date notes (the README, TEAM-BRIEF and WIRING are current)
+What-we-agreed.pdf
+DEMO-VIDEO.md
+# Personal Claude settings
+.claude/settings.local.json

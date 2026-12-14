@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calabar Food Tips: weekly tip maker</title>
+<style>
+*{box-sizing:border-box;margin:0}body{font-family:"Segoe UI",system-ui,sans-serif;background:#f4f1e6;color:#17261f;font-size:17px}
+header{background:#12372a;color:#fff;padding:14px 28px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header b{font-size:24px}header b span{color:#f6c945}header label{font-size:16px;display:flex;gap:8px;align-items:center}
+main{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:20px;padding:20px 28px;max-width:1280px;margin:auto}
+h2{font-size:21px;margin-bottom:10px}.card{background:#fff;border-radius:16px;padding:18px 20px}
+table{width:100%;border-collapse:collapse}th{font-size:14px;font-weight:600;color:#58685f;text-align:left;padding:3px 5px}td{padding:5px 3px}td:first-child{font-weight:600;width:70px}
+input[type=number],input[type=text]{width:100%;font:inherit;padding:9px 8px;border:1.5px solid #cbd3cc;border-radius:9px;background:#fff;color:inherit;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
+input::-webkit-inner-spin-button{display:none}input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #f6c945;outline-offset:1px}
+th input[type=text]{font-weight:600;padding:6px 8px}.kg{width:44px}.pk{font-size:14px;color:#12634a;font-weight:600;width:66px;white-space:nowrap;font-variant-numeric:tabular-nums}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:11px;padding:11px 18px;cursor:pointer;background:#12634a;color:#fff;text-decoration:none;display:inline-block}button:disabled{background:#c9cfc9;color:#59645d;cursor:not-allowed}
+.go{width:100%;margin-top:14px;font-size:19px;background:#f6c945;color:#12372a}
+.chk{display:grid;gap:6px;margin-bottom:10px}.chk p{display:grid;grid-template-columns:118px 1fr;gap:8px;font-size:15px;line-height:1.3;padding:6px 12px;border-radius:9px;background:#f4f1e6}.chk .hit{background:#fbe9ae}.chk .uns{background:#f6dcd2}.chk b{font-size:15.5px}
+.chat{background:#e9e2d4;border-radius:14px;padding:12px;margin-bottom:6px}.bub{background:#fff;border-radius:3px 14px 14px 14px;padding:10px 14px;font-size:17px;line-height:1.38;white-space:pre-line}
+.why{font-size:14.5px;color:#58685f;margin-bottom:8px}.ok{display:flex;gap:10px;align-items:center;font-weight:600;margin-bottom:8px}.ok input,header input{width:21px;height:21px;accent-color:#12634a}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.hide{display:none}#said{font-size:15.5px;font-weight:600;color:#12634a}
+#empty{color:#58685f;line-height:1.5}.log{grid-column:1/-1}.log li{padding:8px 0;border-top:1px solid #e3e0d3;list-style:none;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.log ul{padding:0}
+@media(max-width:860px){main{grid-template-columns:1fr;padding:14px}.card{padding:14px;overflow-x:auto}table{min-width:660px}}
+</style></head><body>
+<header><b>Calabar <span>Food Tips</span></b><label><input type="checkbox" id="ex" checked> These are example prices</label></header>
+<main>
+<section class="card"><h2>1. This week's prices</h2><table><thead><tr><th></th><th colspan="3"><input type="text" id="ma" value="Watt Market" aria-label="First market"></th><th colspan="3"><input type="text" id="mb" value="Marian Market" aria-label="Second market"></th><th>Last week</th><th>Last month</th></tr>
+<tr><th>Food</th><th>Price ₦</th><th>kg</th><th></th><th>Price ₦</th><th>kg</th><th></th><th>₦ per kg</th><th>₦ per kg</th></tr></thead><tbody id="tb"></tbody></table><button class="go" id="go">Find this week's tip</button></section>
+<section class="card"><h2>2. The tip</h2><p id="empty">Enter the prices, then press the yellow button.</p><div id="out" class="hide"><div class="chk" id="chk"></div><div class="chat"><div class="bub" id="msg"></div></div><p class="why" id="why"></p>
+<label class="ok"><input type="checkbox" id="ok"> I have checked this tip</label><div class="acts"><button id="copy" disabled>Copy for WhatsApp</button><button id="save" disabled>Save to log</button><span id="said" role="status"></span></div></div></section>
+<section class="card log hide" id="lg"><h2>Tips so far</h2><ul id="ll"></ul></section>
+</main>
+<script src="rules.js"></script><script>
+const $=i=>document.getElementById(i),FOODS=['Rice','Garri','Beans','Yam','Onions'],KEY='calabar-food-tips-log';let tip=null;
+$('tb').innerHTML=FOODS.map((f,i)=>`<tr><td>${f}</td>`+['a','b'].map(m=>`<td><input type="number" min="0" id="${m}p${i}" aria-label="${f} price, ${m=='a'?'first':'second'} market"></td><td class="kg"><input type="number" min="0" step="any" id="${m}k${i}" aria-label="${f} size in kg, ${m=='a'?'first':'second'} market"></td><td class="pk" id="${m}u${i}"></td>`).join('')+`<td><input type="number" min="0" id="l${i}" aria-label="${f} last week, naira per kg"></td><td><input type="number" min="0" id="m${i}" aria-label="${f} last month, naira per kg"></td></tr>`).join('');
+const num=i=>parseFloat($(i).value)||0,read=()=>FOODS.map((name,i)=>({name,a:{price:num('ap'+i),kg:num('ak'+i)},b:{price:num('bp'+i),kg:num('bk'+i)},last:num('l'+i),month:num('m'+i)}));
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])),bold=s=>esc(s).replace(/\*(.+?)\*/g,'<b>$1</b>');
+const today=()=>new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),text=()=>fullMessage(tip,today(),$('ex').checked);
+function reset(){tip=null;$('out').classList.add('hide');$('empty').classList.remove('hide');$('empty').textContent='Enter the prices, then press the yellow button.'}
+document.querySelector('table').addEventListener('input',()=>{read().forEach((f,i)=>['a','b'].forEach(m=>{const v=perKg(f[m]);$(m+'u'+i).textContent=v?naira(v)+'/kg':''}));reset()});
+$('ex').onchange=()=>{if(tip){$('msg').innerHTML=bold(text());approve(false)}};
+function approve(v){$('ok').checked=v;$('copy').disabled=$('save').disabled=!v;$('said').textContent=''}
+$('go').onclick=()=>{tip=decideTip(read(),[$('ma').value||'Market A',$('mb').value||'Market B']);if(tip.kind==='empty'){const w=tip.why;reset();$('empty').textContent=w;return}
+ $('empty').classList.add('hide');$('out').classList.remove('hide');$('chk').innerHTML=tip.checks.map(c=>`<p class="${c.hit?'hit':c.unsure?'uns':''}"><b>${c.name}</b><span>${esc(c.text)}</span></p>`).join('');$('msg').innerHTML=bold(text());$('why').textContent=tip.why;approve(false)};
+$('ok').onchange=e=>approve(e.target.checked);
+$('copy').onclick=async()=>{let done=false;try{await navigator.clipboard.writeText(text());done=true}catch{const a=document.createElement('textarea');a.value=text();document.body.append(a);a.select();try{done=document.execCommand('copy')}catch{}a.remove()}
+ $('said').textContent=done?'Copied. Paste it in WhatsApp.':'Could not copy. Select the message and copy it.'};
+const log=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch{return[]}};
+function show(){const l=log();$('lg').classList.toggle('hide',!l.length);$('ll').innerHTML=l.map(x=>`<li><span>${bold(x.message.split('\n').slice(1,-1).join(' '))}</span><span>${esc(x.date)}${x.example?', example':''}</span></li>`).join('')}
+$('save').onclick=()=>{localStorage.setItem(KEY,JSON.stringify([{date:today(),example:$('ex').checked,kind:tip.kind,message:text(),prices:read(),why:tip.why},...log()]));$('save').disabled=true;$('said').textContent='Saved.';show()};
+show();
+</script></body></html>

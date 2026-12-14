@@ -1,0 +1,11 @@
+[
+ {"id": 1, "at": 0.3, "say": "Food prices in Calabar keep changing, and family money does not stretch."},
+ {"id": 2, "at": 6.0, "say": "Price apps can show you a list. But a list does not tell you what to buy this week."},
+ {"id": 3, "at": 12.5, "say": "Our answer is one free WhatsApp message a week. What to swap, where it is cheaper, and what just jumped."},
+ {"id": 4, "at": 20.5, "say": "Here is how it works. Each week, we check prices in two Calabar markets."},
+ {"id": 5, "at": 26.3, "say": "Then we compare. Rice usually costs about twice as much as garry. In this example, it costs much more."},
+ {"id": 6, "at": 35.0, "say": "So the family gets a tip. Swap one kilo of rice for garry, and save about fifteen hundred naira."},
+ {"id": 7, "at": 44.5, "say": "They choose what to buy."},
+ {"id": 8, "at": 49.3, "say": "A person checks every tip. If we are not sure, we do not send one."},
+ {"id": 9, "at": 55.6, "say": "One free message a week. No app to download."}
+]

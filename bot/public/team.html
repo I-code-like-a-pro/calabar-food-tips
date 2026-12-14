@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calabar Food Tips: team page</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><b>Calabar <span>Food Tips</span></b><nav><span class="mode" id="mode"></span><a href="/phone" target="_blank" id="phoneLink" hidden>Open test phone</a></nav></header>
+<main>
+  <section class="card">
+    <div class="switch"><button id="real">Real prices</button><button id="example">Example prices</button></div>
+    <h2>1. This week's prices</h2>
+    <p class="small" id="week"></p>
+    <div class="scroll"><table class="prices">
+      <thead>
+        <tr><th></th><th colspan="3"><input type="text" id="market0" maxlength="40" aria-label="First market"></th><th colspan="3"><input type="text" id="market1" maxlength="40" aria-label="Second market"></th><th>Last week</th><th>4 weeks ago</th></tr>
+        <tr><th>Food</th><th>Price ₦</th><th>kg</th><th></th><th>Price ₦</th><th>kg</th><th></th><th>per kg</th><th>per kg</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <button class="main" id="save">Save prices and find the tip</button>
+    <button class="plain" id="loadExample" hidden>Fill in example prices</button>
+    <p class="said" id="saidPrices" role="status"></p>
+  </section>
+
+  <section class="card">
+    <h2>2. The tip</h2>
+    <p id="noTip"></p>
+    <div id="tip" hidden>
+      <div id="warnings"></div>
+      <div class="checks" id="checks"></div>
+      <div class="chat"><div class="bubble" id="message"></div></div>
+      <p class="small" id="why"></p>
+      <label class="tick"><input type="checkbox" id="checked"> I have checked this tip</label>
+      <button id="send" disabled>Send to families</button>
+    </div>
+    <p class="said" id="saidSend" role="status"></p>
+  </section>
+
+  <section class="card wide">
+    <h2>3. Families and replies</h2>
+    <div class="facts" id="facts"></div>
+    <div class="scroll"><table class="log" id="log" hidden>
+      <thead><tr><th>Sent</th><th>Tip</th><th>Got it</th><th>Helped</th><th>Did not help</th><th>Bought differently</th></tr></thead>
+      <tbody id="logRows"></tbody>
+    </table></div>
+    <p class="small" id="noLog">No tips sent yet.</p>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const naira = n => '₦' + Math.round(n).toLocaleString('en-NG');
+const safe = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const bold = text => safe(text).replace(/\*(.+?)\*/g, '<b>$1</b>');
+const longDate = text => new Date(text.slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const MARKETS = ['Watt Market', 'Marian Market'];
+let state, example = false, unsaved = false, busy = false;
+
+async function call(url, data) {
+  let response;
+  try {
+    response = await fetch(url, data && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  } catch {
+    throw new Error('No connection to the server. Please try again.');
+  }
+  if (response.status === 401) { location.href = '/login'; throw new Error('Please sign in again.'); }
+  const answer = await response.json();
+  if (!response.ok) throw new Error(answer.error);
+  return answer;
+}
+
+function say(id, text, bad = false) {
+  $(id).textContent = text;
+  $(id).classList.toggle('bad', bad);
+}
+
+function showPrices() {
+  const locked = !!state.sentAt, off = locked ? 'disabled' : '';
+  const saved = (food, slot) => state.rows.find(r => r.food === food && r.slot === slot) || {};
+  $('week').textContent = `Week of ${longDate(state.week)}.` + (locked ? ' The tip has gone out, so these prices are locked.' : '');
+  for (const slot of [0, 1]) {
+    $('market' + slot).value = state.rows.find(r => r.slot === slot)?.market || MARKETS[slot];
+    $('market' + slot).disabled = locked;
+  }
+  $('rows').innerHTML = state.foods.map(food => {
+    const cells = [0, 1].map(slot => {
+      const { price = '', kg = '' } = saved(food, slot), where = slot ? 'second market' : 'first market';
+      return `<td><input type="number" min="0" step="any" id="price-${food}-${slot}" value="${price}" aria-label="${food} price, ${where}" ${off}></td>
+        <td class="kg"><input type="number" min="0" step="any" id="kg-${food}-${slot}" value="${kg}" aria-label="${food} size in kg, ${where}" ${off}></td>
+        <td class="unit" id="unit-${food}-${slot}"></td>`;
+    });
+    const past = [state.lastWeek, state.lastMonth].map(p => `<td class="past">${p[food] ? naira(p[food]) : 'none'}</td>`);
+    return `<tr><td>${food}</td>${cells.join('')}${past.join('')}</tr>`;
+  }).join('');
+  $('save').disabled = locked;
+  $('loadExample').hidden = !example;
+  $('loadExample').textContent = locked ? 'Start the example again' : 'Fill in example prices';
+  showUnits();
+}
+
+function showUnits() {
+  for (const food of state.foods) for (const slot of [0, 1]) {
+    const price = +$(`price-${food}-${slot}`).value, kg = +$(`kg-${food}-${slot}`).value;
+    $(`unit-${food}-${slot}`).textContent = price > 0 && kg > 0 ? naira(price / kg) + '/kg' : '';
+  }
+}
+
+function showTip() {
+  const tip = unsaved ? null : state.tip;
+  $('noTip').hidden = !!tip;
+  $('tip').hidden = !tip;
+  $('noTip').textContent = unsaved ? 'You changed the prices. Save them to see the tip.' : "Save this week's prices to find the tip.";
+  if (!tip) return;
+  $('warnings').innerHTML = tip.warnings.map(w => `<p class="warn">${safe(w)}</p>`).join('');
+  $('checks').innerHTML = tip.checks.map(c => `<p class="${c.hit ? 'hit' : c.unsure ? 'unsure' : ''}"><b>${safe(c.name)}</b><span>${safe(c.text)}</span></p>`).join('');
+  $('message').innerHTML = bold(tip.message);
+  $('why').textContent = tip.why;
+  $('checked').checked = false;
+  $('send').disabled = true;
+  $('send').textContent = state.sentAt ? 'Send to families who missed it' : 'Send to families';
+  const blocked = example && !state.examplesAllowed;
+  $('checked').disabled = blocked;
+  if (blocked) say('saidSend', 'Example prices cannot be sent to real families.', true);
+}
+
+function showResults() {
+  const total = key => state.tips.reduce((sum, tip) => sum + tip[key], 0);
+  const active = state.families.filter(f => f.active).length, answers = total('yes') + total('no');
+  const outOf = key => answers ? `${total(key)} of ${answers}` : 'None yet';
+  const fact = (number, label) => `<div><b>${number}</b>${label}</div>`;
+  $('facts').innerHTML = fact(active, active === 1 ? 'family joined' : 'families joined') + fact(total('sent'), 'tips received') + fact(outOf('yes'), 'said it helped') + fact(outOf('changed'), 'bought something different');
+  $('log').hidden = !state.tips.length;
+  $('noLog').hidden = !!state.tips.length;
+  $('logRows').innerHTML = state.tips.map(t => {
+    const failed = t.failed ? `<br><span class="said bad">${t.failed} failed: ${safe(t.error || 'reason unknown')}</span>` : '';
+    return `<tr><td>${longDate(t.sent_at)}</td><td>${bold(t.message.split('\n').slice(1, -1).join(' '))}</td><td>${t.sent}${failed}</td><td>${t.yes}</td><td>${t.no}</td><td>${t.changed}</td></tr>`;
+  }).join('');
+}
+
+function showAll() {
+  $('mode').textContent = state.mode === 'live' ? 'LIVE: real WhatsApp' : 'TEST MODE: no real messages';
+  $('phoneLink').hidden = state.mode !== 'test';
+  $('real').setAttribute('aria-pressed', !example);
+  $('example').setAttribute('aria-pressed', example);
+  showPrices(); showTip(); showResults();
+}
+
+// Does one job at a time, and shows any problem next to the button that was pressed.
+async function run(where, work) {
+  if (busy) return;
+  busy = true;
+  try { await work(); } catch (error) { say(where, error.message, true); } finally { busy = false; }
+}
+
+async function load(useExample) {
+  const fresh = await call('/api/state?example=' + (+useExample));
+  state = fresh; example = useExample; unsaved = false;
+  say('saidPrices', ''); say('saidSend', '');
+  showAll();
+}
+
+$('real').onclick = () => run('saidPrices', () => load(false));
+$('example').onclick = () => run('saidPrices', () => load(true));
+document.querySelector('.prices').addEventListener('input', () => { unsaved = true; say('saidPrices', ''); say('saidSend', ''); showUnits(); showTip(); });
+
+$('save').onclick = () => run('saidPrices', async () => {
+  const prices = [];
+  for (const food of state.foods) for (const slot of [0, 1]) {
+    const price = $(`price-${food}-${slot}`).value, kg = $(`kg-${food}-${slot}`).value;
+    if (price !== '' || kg !== '') prices.push({ slot, food, price: parseFloat(price) || 0, kg: parseFloat(kg) || 0 });
+  }
+  state = await call('/api/prices', { example, markets: [$('market0').value, $('market1').value], prices });
+  unsaved = false;
+  say('saidSend', ''); showAll(); say('saidPrices', 'Saved.');
+});
+
+$('loadExample').onclick = () => run('saidPrices', async () => {
+  state = await call('/api/example', {});
+  unsaved = false;
+  say('saidSend', ''); showAll(); say('saidPrices', 'Example prices filled in.');
+});
+
+$('checked').onchange = event => { $('send').disabled = !event.target.checked; };
+
+$('send').onclick = () => run('saidSend', async () => {
+  $('send').disabled = true;
+  say('saidSend', 'Sending...');
+  try {
+    state = await call('/api/send', { example, message: state.tip.message, checked: $('checked').checked });
+  } catch (error) {
+    $('send').disabled = !$('checked').checked;
+    throw error;
+  }
+  const { sent, failed, problem } = state.result;
+  showAll();
+  say('saidSend', `Sent to ${sent} ${sent === 1 ? 'family' : 'families'}.` + (failed ? ` ${failed} failed: ${problem}` : ''), failed > 0);
+});
+
+// Keeps the replies up to date while the page is open.
+setInterval(async () => {
+  if (busy || document.hidden || !state) return;
+  try {
+    const fresh = await call('/api/state?example=' + (+example));
+    if (busy || fresh.example !== example) return;
+    state.families = fresh.families; state.tips = fresh.tips;
+    showResults();
+  } catch { /* try again next time */ }
+}, 4000);
+
+run('saidPrices', async () => {
+  await load(false);
+  if (state.mode === 'test' && !state.rows.length) await load(true);
+});
+</script>
+</body></html>

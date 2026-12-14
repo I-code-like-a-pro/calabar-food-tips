@@ -1,0 +1,11 @@
+{
+  "name": "calabar-food-tips",
+  "version": "1.0.0",
+  "private": true,
+  "description": "One free WhatsApp food tip a week for Calabar families",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning bot/src/server.js",
+    "test": "node tip-page/test.js && node --disable-warning=ExperimentalWarning --test bot/test/bot.test.js"
+  }
+}
