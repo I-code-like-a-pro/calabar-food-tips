@@ -84,7 +84,7 @@ WhatsApp lets a business write freely only within 24 hours of the person's last 
 Body of the template, with one blank:
 
 ```
-Your weekly food tip from Calabar Food Tips:
+Your weekly food tip from Cort:
 {{1}}
 Did this help? Reply YES or NO.
 ```

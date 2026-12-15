@@ -1,4 +1,4 @@
-# Calabar Food Tips
+# Cort
 
 One free WhatsApp message a week that helps struggling Calabar families choose what to buy.
 

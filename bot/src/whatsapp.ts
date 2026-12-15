@@ -76,7 +76,7 @@ export function createMeta(keys: MetaKeys, fetcher: Fetcher = fetch): WhatsApp {
 
     // WhatsApp allows free text only within 24 hours of the family's last message.
     // After that it must be an approved template. Ours needs exactly one blank, {{1}}, for the tip:
-    //     Your weekly food tip from Calabar Food Tips:
+    //     Your weekly food tip from Cort:
     //     {{1}}
     //     Did this help? Reply YES or NO.
     async sendTip(phone, text, lastWroteAt) {

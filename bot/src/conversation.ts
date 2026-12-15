@@ -2,7 +2,7 @@
 import type { Answer, Backend } from './backend.ts';
 
 export const TEXT = {
-  welcome: 'Welcome to *Calabar Food Tips*.\nOne free food tip a week, to help your money go further.\n\nReply *JOIN* to start. You can reply *STOP* at any time.\nWe keep your number and your answers, only to run this service.',
+  welcome: 'Welcome to *Cort*.\nOne free food tip a week, to help your money go further.\n\nReply *JOIN* to start. You can reply *STOP* at any time.\nWe keep your number and your answers, only to run this service.',
   joined: 'You have joined. You will get one tip a week.\n\nReply *TIP* to see the latest tip.\nReply *STOP* to leave.',
   already: 'You have already joined. Reply *TIP* to see the latest tip.',
   stopped: 'You have left, and we have deleted your number. You will get no more tips.\nReply *JOIN* if you want to come back.',

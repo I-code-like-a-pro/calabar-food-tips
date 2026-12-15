@@ -30,7 +30,7 @@ if (config.backendUrl) {
 
 const server = createApp(config, whatsapp, backend, extra);
 server.listen(config.port, config.host, () => {
-  console.log(`Calabar Food Tips bot is running in ${config.mode.toUpperCase()} mode.`);
+  console.log(`Cort bot is running in ${config.mode.toUpperCase()} mode.`);
   console.log(config.backendUrl ? `Backend: ${new URL(config.backendUrl).origin}` : 'Backend: the temporary stand-in (BACKEND_URL is empty).');
   if (extra?.files['/']) console.log(`Team page:  http://localhost:${config.port}`);
   if (config.mode === 'test') console.log(`Test phone: http://localhost:${config.port}/phone`);
