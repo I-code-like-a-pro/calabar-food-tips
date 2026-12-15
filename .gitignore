@@ -9,3 +9,4 @@ node_modules/
 DEMO-VIDEO.md
 # Personal Claude settings
 .claude/settings.local.json
+__pycache__/

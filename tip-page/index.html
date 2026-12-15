@@ -27,7 +27,7 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:11px;padding:11p
 <label class="ok"><input type="checkbox" id="ok"> I have checked this tip</label><div class="acts"><button id="copy" disabled>Copy for WhatsApp</button><button id="save" disabled>Save to log</button><span id="said" role="status"></span></div></div></section>
 <section class="card log hide" id="lg"><h2>Tips so far</h2><ul id="ll"></ul></section>
 </main>
-<script src="rules.js"></script><script>
+<script src="../model/rules.js"></script><script>
 const $=i=>document.getElementById(i),FOODS=['Rice','Garri','Beans','Yam','Onions'],KEY='calabar-food-tips-log';let tip=null;
 $('tb').innerHTML=FOODS.map((f,i)=>`<tr><td>${f}</td>`+['a','b'].map(m=>`<td><input type="number" min="0" id="${m}p${i}" aria-label="${f} price, ${m=='a'?'first':'second'} market"></td><td class="kg"><input type="number" min="0" step="any" id="${m}k${i}" aria-label="${f} size in kg, ${m=='a'?'first':'second'} market"></td><td class="pk" id="${m}u${i}"></td>`).join('')+`<td><input type="number" min="0" id="l${i}" aria-label="${f} last week, naira per kg"></td><td><input type="number" min="0" id="m${i}" aria-label="${f} last month, naira per kg"></td></tr>`).join('');
 const num=i=>parseFloat($(i).value)||0,read=()=>FOODS.map((name,i)=>({name,a:{price:num('ap'+i),kg:num('ak'+i)},b:{price:num('bp'+i),kg:num('bk'+i)},last:num('l'+i),month:num('m'+i)}));

@@ -18,63 +18,93 @@ Food prices in Cross River State rose about 16% in the year to October 2026 ([Na
 4. Families get it on WhatsApp, and reply YES or NO.
 5. The team page counts who it helped, and who bought something different because of it.
 
-**Sure, or swap.** It tries to predict first, but sends a prediction only if that method was right at least 70% of the time on past prices. Nothing has reached 70% yet (rice 68%, garri 58% with the method the tool uses), so families get another tip instead: a swap, a cheaper market, a warning about a sharp rise, or "buy as normal".
+**Sure, or swap.** Predictions come from a small neural network. It is pre-trained on 17,000 months of surveyed prices from 74 Nigerian markets (World Bank), and fine-tuned on Calabar's own prices once we have 24 months of them. It predicts whether a food will cost more 3 months from now. We start with the food it predicts best, and it predicts only when it was right at least 80% of the time before and is at least 80% sure now. Tested year by year on southern markets, using only data from before each year, it was right **68 of 74 times (91%) for garri** when sure. Rice (0 of 2) and beans (55%) did not reach 80%, so they get no predictions. When there is nothing to predict, families get another tip: a swap, a cheaper market, a warning about a sharp rise, or "buy as normal".
 
 **What families can send:** `JOIN`, `TIP`, `YES`, `NO`, `HELP`, `STOP`.
 
+## How it is split
+
+| Part | Folder | Who |
+|---|---|---|
+| **WhatsApp bot**: talks to families on WhatsApp | `bot/` | Bot team |
+| **Prediction model**: turns prices into one tip, and tests how often predictions come true | `model/` | Bot team |
+| **Backend**: families, prices, tips and the team page | built separately | Backend developer |
+| **Stand-in backend**: a temporary backend, so the bot works before the real one is ready | `stand-in-backend/` | Deleted once the real backend is ready |
+
+The bot keeps nothing about families. It asks the backend through six calls, and the backend sends tips through the bot. [BACKEND-CONTRACT.md](BACKEND-CONTRACT.md) describes every call, and how the backend uses the model.
+
 ## Run it
 
-You need [Node.js](https://nodejs.org) 22.13 or newer. There is nothing else to install.
+You need [Node.js](https://nodejs.org) 22.18 or newer. Node runs the TypeScript files directly, with no build step.
 
 ```
+npm install
 npm start
 ```
 
-- Team page: http://localhost:3000
+With no `BACKEND_URL` set, the bot uses the stand-in backend:
+
+- Team page (stand-in): http://localhost:3000
 - Pretend family phone: http://localhost:3000/phone
+- WhatsApp link page: http://localhost:3000/link
 
 It starts in **test mode**, which sends no real messages. Press "Hi" and "JOIN" on the test phone, then send a tip from the team page.
 
 ```
 npm test
+npm run typecheck
 ```
 
-To connect real WhatsApp, follow [WIRING.md](WIRING.md).
+To connect real WhatsApp, follow [WIRING.md](WIRING.md). The simplest way is Baileys: scan a QR code on the link page with the bot's own WhatsApp number, with no keys needed.
 
 ## How it is built
 
-| Part | What it is |
+| File | What it is |
 |---|---|
-| `tip-page/rules.js` | The tip rules, with every threshold in one place |
-| `bot/src/conversation.js` | What the bot replies |
-| `bot/src/tips.js` | Weekly prices, checks for typing mistakes, sending |
-| `bot/src/whatsapp.js` | The only file that talks to WhatsApp |
-| `bot/src/server.js` | Web server, sign-in and webhook |
-| `bot/src/db.js` | Storage, in one SQLite file |
-| `bot/public/` | Team page, sign-in page and test phone |
-| `prediction-test/` | Replays past World Bank prices to see how often predictions come true |
+| **Bot** | |
+| `bot/src/conversation.ts` | What the bot replies to JOIN, TIP, YES, NO, 1, 2, HELP and STOP |
+| `bot/src/backend.ts` | The backend contract, and the client that calls the real backend |
+| `bot/src/whatsapp.ts` | The WhatsApp slot: Meta's Cloud API, the pretend phone, and the choice between them |
+| `bot/src/baileys.ts` | WhatsApp through Baileys: link a number by QR code |
+| `bot/src/server.ts` | The bot's web server: webhook, `/send` for the backend, link page, test phone |
+| `bot/src/main.ts` | Starts the bot |
+| **Model** | |
+| `model/train.py` | Pre-trains and fine-tunes the neural network, tests it year by year, and saves it to `model/model.json` |
+| `model/predict.js` | Runs the saved network in JavaScript, so the bot and backend need no Python |
+| `model/data/nigeria-prices.csv` | The training data: World Bank surveyed prices for 74 Nigerian markets |
+| `model/rules.js` | Turns this week's prices into one tip: the model's prediction when it is sure, otherwise a swap or another tip. Every threshold in one place. JavaScript, because the tip page also runs it in the browser. `rules.d.ts` gives it types |
+| `model/prediction-test/` | The earlier rule-based test, kept to compare against |
+| **Stand-in backend** | |
+| `stand-in-backend/src/standin.ts` | The six contract calls, kept in SQLite |
+| `stand-in-backend/src/tips.ts` | Weekly prices, checks for typing mistakes, sending with retries |
+| `stand-in-backend/public/team.html` | The team page |
 
-It uses Node.js with no outside packages.
+**Stack:** TypeScript on Node.js 22, which runs it directly. The web server, the SQLite database, the tests and the security checks use only what comes with Node.js. Outside packages: [Baileys](https://github.com/WhiskeySockets/Baileys) to connect to WhatsApp, and [qrcode](https://github.com/soldair/node-qrcode) to draw the QR code. TypeScript checks the types with `npm run typecheck`. The price model is trained in Python with [scikit-learn](https://scikit-learn.org) and NumPy. Python is needed only to retrain it: `pip install scikit-learn numpy`, then `python model/train.py`.
 
 **Safety**
 - Nobody is added unless they send `JOIN`. `STOP` deletes their number.
 - The team page shows "Family 1", "Family 2", never phone numbers.
-- Keys stay in `.env`, and numbers stay in `data/`. Neither is uploaded.
-- Incoming messages must carry WhatsApp's signature, or they are refused.
+- The bot and the backend check each other with keys. Keys stay in `.env`, and the WhatsApp login stays in `data/`. Neither is uploaded.
+- With Meta, incoming messages must carry WhatsApp's signature, or they are refused.
+- With Baileys, the bot ignores groups, status updates and its own messages, and waits 3 seconds between families when sending tips.
 - Made-up prices are labelled, kept apart from real ones, and blocked from real families.
 
 ## What was built during the sprint
 
 The sprint began on Monday 14 December 2026 at 4:00 PM.
 
-**Before the sprint:** the idea and research, the prediction test, the tip rules (`tip-page/rules.js`), and a one-page tip maker (`tip-page/index.html`) that only made text to copy.
+**Before the sprint:** the idea and research, the prediction test, the tip rules (`model/rules.js`), and a one-page tip maker (`tip-page/index.html`) that only made text to copy.
 
-**During the sprint:** everything in `bot/`:
+**During the sprint:** everything in `bot/` and `stand-in-backend/`, and `BACKEND-CONTRACT.md`:
 - the WhatsApp bot, with joining, leaving, tips and replies
-- saved weekly prices, so last week and four weeks ago fill in by themselves
+- two ways to reach WhatsApp: Baileys (scan a QR code) and Meta's Cloud API
+- the contract between the bot and the backend, with a client and a working stand-in
+- the price model: a neural network, pre-trained on all Nigerian markets, fine-tuned on recent prices, tested year by year
+- saved weekly prices, so last week, four weeks ago and each month's history fill in by themselves
 - sending to all families, with retries only for the ones that failed
 - counts of who was helped and who changed what they bought
 - the team page with sign-in, the test phone, and the automatic tests
+- everything written in TypeScript
 
 ## AI tools we used
 
@@ -84,9 +114,12 @@ The sprint began on Monday 14 December 2026 at 4:00 PM.
 ## Honest limits
 
 - No family has received a real tip yet.
-- The WhatsApp connection is tested against a stand-in, not yet against the real service.
+- The real backend is not built yet. The stand-in does its job until then.
+- Baileys is not approved by WhatsApp, so WhatsApp could block the bot's number. Meta's Cloud API is the safe choice for real use.
+- With Baileys, the bot reached WhatsApp and showed a real QR code, but no number has been linked yet. The Meta connection is tested only against a stand-in.
 - "Usual" prices come from a World Bank average for the South South region, not from Calabar itself.
-- Beans, yam and onions have no price history yet.
+- Beans, yam and onions have no Calabar price history yet. The model's test is on other Nigerian markets, mostly the South South, South East and South West, not Calabar itself.
+- The model is sure about garri mostly from November to March. In other months it often says nothing, and families get a swap instead.
 
 ## Next
 

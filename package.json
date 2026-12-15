@@ -3,9 +3,22 @@
   "version": "1.0.0",
   "private": true,
   "description": "One free WhatsApp food tip a week for Calabar families",
-  "engines": { "node": ">=22.13" },
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning bot/src/server.js",
-    "test": "node tip-page/test.js && node --disable-warning=ExperimentalWarning --test bot/test/bot.test.js"
+    "start": "node --disable-warning=ExperimentalWarning bot/src/main.ts",
+    "test": "node model/test.js && node --disable-warning=ExperimentalWarning --test bot/test/bot.test.ts stand-in-backend/test/stand-in.test.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "baileys": "7.2.2",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/qrcode": "1.5.6",
+    "typescript": "7.0.2"
   }
 }

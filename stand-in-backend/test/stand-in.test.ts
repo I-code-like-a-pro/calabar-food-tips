@@ -1,0 +1,269 @@
+// The temporary stand-in backend, and the contract between it and the bot. Run: npm test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { AddressInfo } from 'node:net';
+import { loadConfig, type Config } from '../../bot/src/config.ts';
+import { createHttpBackend } from '../../bot/src/backend.ts';
+import { reply, TEXT } from '../../bot/src/conversation.ts';
+import { createTest, type WhatsApp } from '../../bot/src/whatsapp.ts';
+import { createApp } from '../../bot/src/server.ts';
+import { openDb, one, type Db } from '../src/db.ts';
+import { createStandIn } from '../src/standin.ts';
+import { start } from '../src/start.ts';
+import * as tips from '../src/tips.ts';
+import * as bookings from '../src/bookings.ts';
+import { addressFor } from '../../bot/src/whatsapp.ts';
+
+const NOW = new Date('2026-12-16T10:00:00Z'); // a Wednesday
+const BACKEND_KEY = 'backend-key-at-least-20-characters';
+const config = (changes: Partial<Config> = {}): Config => ({ ...loadConfig({}), ...changes });
+const TEST = config();
+const LIVE = config({ mode: 'live', password: 'long enough', examplesAllowed: false });
+type Price = { slot: number; food: string; price: unknown; kg: unknown } | null;
+const both = (food: string, a: number, b: number, kg = 1): Price[] => [{ slot: 0, food, price: a, kg }, { slot: 1, food, price: b, kg }];
+const input = (prices: Price[], example = false) => ({ example, markets: ['Watt Market', 'Marian Market'], prices });
+const SWAP = input([...both('Rice', 9800, 10000, 4), ...both('Garri', 3800, 3880, 4)]);
+const count = (db: Db, sql: string) => one<{ n: number }>(db, sql)!.n;
+
+function setUp(prices: tips.PricesInput | null = SWAP): Db {
+  const db = openDb(':memory:');
+  if (prices) tips.savePrices(db, prices, NOW);
+  return db;
+}
+const join = (db: Db, address: string) => createStandIn(db, () => NOW).join(address);
+const send = (db: Db, whatsapp: Pick<WhatsApp, 'sendTip'> = createTest(), settings: Pick<Config, 'examplesAllowed'> = TEST, extra: Partial<tips.SendOrder> = {}) =>
+  tips.sendTip(db, whatsapp, settings, { example: false, checked: true, message: tips.weekView(db, false, NOW).tip?.message, ...extra }, NOW);
+
+test('a family joins, gets the tip, answers and leaves, through the bot and the stand-in', async () => {
+  const db = setUp(), backend = createStandIn(db, () => NOW);
+  const say = (text: string | null) => reply(backend, '234800', text);
+  assert.equal(await say('Hi'), TEXT.welcome);
+  assert.equal(count(db, 'SELECT COUNT(*) AS n FROM families'), 0, 'nothing is saved for people who have not joined');
+  assert.equal(await say('join'), TEXT.joined);
+  assert.equal(await say('TIP'), TEXT.noTip, 'an unsent tip is not shown');
+  assert.equal(await say('YES'), TEXT.nothingToAnswer);
+  assert.deepEqual(await send(db), { sent: 1, failed: 0, problem: null });
+  assert.match(await say('TIP'), /Swap 1 kg of rice for garri and save about ₦1,500/);
+  assert.equal(await say('1'), TEXT.help, '1 means nothing before YES');
+  assert.equal(await say('YES'), TEXT.helped);
+  assert.equal(await say('1'), TEXT.saved);
+  let [tip] = tips.results(db, false).tips;
+  assert.deepEqual([tip.sent, tip.yes, tip.no, tip.changed], [1, 1, 0, 1]);
+  assert.equal(await say('NO'), TEXT.notHelped);
+  [tip] = tips.results(db, false).tips;
+  assert.deepEqual([tip.yes, tip.no, tip.changed], [0, 1, 0], 'changing the answer does not count twice');
+
+  db.exec("UPDATE deliveries SET whatsapp_id = 'has-the-number-in-it'");
+  assert.equal(await say('STOP'), TEXT.stopped);
+  assert.equal(count(db, 'SELECT COUNT(*) AS n FROM families WHERE phone IS NOT NULL'), 0, 'the number is deleted');
+  assert.equal(count(db, 'SELECT COUNT(*) AS n FROM deliveries WHERE whatsapp_id IS NOT NULL'), 0, 'message ids can contain the number');
+});
+
+test('the contract over HTTP: the bot’s client and the stand-in agree', async () => {
+  const db = setUp();
+  const { extra } = start(config({ backendKey: BACKEND_KEY }), createTest(), db);
+  const server = createApp(config({ backendKey: BACKEND_KEY }), createTest(), createStandIn(db), extra);
+  await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  try {
+    const backend = createHttpBackend(base, BACKEND_KEY);
+    assert.deepEqual(await backend.seen('a1'), { joined: false });
+    assert.equal(await backend.join('a1'), 'joined');
+    assert.equal(await backend.join('a1'), 'already');
+    assert.equal(await backend.latestTip('a1'), null);
+    assert.equal(await backend.answer('a1', 'yes'), 'nothing-to-answer');
+    await send(db);
+    assert.match(await backend.latestTip('a1') || '', /Swap/);
+    assert.equal(await backend.answer('a1', 'changed'), 'yes-first');
+    assert.equal(await backend.answer('a1', 'yes'), 'saved');
+    await backend.failed('unknown', 'x');
+    assert.equal(await backend.stop('a1'), 'stopped');
+    assert.equal(await backend.stop('a1'), 'not-joined');
+
+    const wrongKey = createHttpBackend(base, 'wrong-key-of-twenty-characters');
+    await assert.rejects(wrongKey.seen('a1'), /status 401/);
+    const bad = await fetch(`${base}/bot/answer`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${BACKEND_KEY}` }, body: JSON.stringify({ address: 'a1', answer: 'maybe' }) });
+    assert.equal(bad.status, 400);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});
+
+test('the week starts on Monday in Calabar, not in London', () => {
+  assert.equal(tips.weekOf(NOW), '2026-12-14');
+  assert.equal(tips.weekOf(new Date('2026-12-20T22:30:00Z')), '2026-12-14', 'Sunday 11:30 PM in Calabar');
+  assert.equal(tips.weekOf(new Date('2026-12-20T23:30:00Z')), '2026-12-21', 'Monday 12:30 AM in Calabar');
+});
+
+test('last week and four weeks ago fill in by themselves, and examples never mix with real prices', () => {
+  const db = setUp(null), ago = (weeks: number) => new Date(+NOW - weeks * 7 * 24 * 3600 * 1000);
+  tips.savePrices(db, input(both('Rice', 2000, 2200)), ago(1));
+  tips.savePrices(db, input(both('Rice', 1900, 1900)), ago(4));
+  tips.savePrices(db, input(both('Rice', 9000, 9000), true), ago(1));
+  tips.savePrices(db, input(both('Rice', 2400, 2400)), NOW);
+  const view = tips.weekView(db, false, NOW);
+  assert.equal(view.lastWeek.Rice, 2100);
+  assert.equal(view.lastMonth.Rice, 1900);
+  assert.equal(view.tip?.kind, 'rise', 'rice jumped 14% since last week, and rice is not one the model is trusted for');
+  assert.doesNotMatch(view.tip?.message || '', /example/);
+  assert.equal(tips.weekView(db, true, NOW).lastWeek.Rice, 9000);
+});
+
+test('bad prices are refused and the saved ones stay', () => {
+  const db = setUp();
+  const rice = both('Rice', 1, 1)[0];
+  const bad: (tips.PricesInput | null)[] = [null, {}, input([]), input([{ slot: 2, food: 'Rice', price: 1, kg: 1 }]), input([{ slot: 0, food: 'Gold', price: 1, kg: 1 }]), input([{ slot: 0, food: 'Rice', price: -5, kg: 1 }]),
+    input([{ slot: 0, food: 'Rice', price: 100, kg: 0 }]), input([{ slot: 0, food: 'Rice', price: '100', kg: 1 }]), input([{ slot: 0, food: 'Rice', price: NaN, kg: 1 }]), input([null]),
+    input([rice, rice]), { ...SWAP, markets: ['Watt', ' watt '] }, { ...SWAP, markets: ['', 'B'] }];
+  for (const b of bad) assert.throws(() => tips.savePrices(db, b, NOW), Error, JSON.stringify(b));
+  assert.equal(tips.weekView(db, false, NOW).rows.length, 4);
+});
+
+test('warns about likely typing mistakes', () => {
+  const db = setUp(input(both('Garri', 950, 9500)));
+  assert.match(tips.weekView(db, false, NOW).tip?.warnings[0] || '', /Garri is very different at the two markets/);
+});
+
+test('a tip goes out only after a check, only once, and then its prices are locked', async () => {
+  const db = setUp();
+  await assert.rejects(send(db), /No family has joined/);
+  await join(db, '1');
+  await assert.rejects(send(db, undefined, undefined, { checked: false }), /check the tip first/);
+  await assert.rejects(send(db, undefined, undefined, { message: 'old text' }), /has changed/);
+  await send(db);
+  await assert.rejects(send(db), /already has/);
+  assert.throws(() => tips.savePrices(db, SWAP, NOW), /locked/);
+  await join(db, '2');
+  assert.equal((await send(db)).sent, 1, 'a family that joined later still gets it');
+});
+
+test('double pressing Send does not send twice', async () => {
+  const db = setUp();
+  await join(db, '1');
+  let calls = 0;
+  const slow = { sendTip: () => new Promise<string>(done => { calls++; setTimeout(() => done('x'), 20); }) };
+  const twice = await Promise.allSettled([send(db, slow), send(db, slow)]);
+  assert.equal(calls, 1);
+  assert.equal(twice[1].status, 'rejected');
+});
+
+test('if sending fails, only the ones that failed are tried again', async () => {
+  const db = setUp();
+  for (const phone of ['1', '2']) await join(db, phone);
+  const down = { sendTip: async (): Promise<string> => { throw new Error('no network'); } };
+  assert.deepEqual(await send(db, down), { sent: 0, failed: 2, problem: 'no network' });
+  tips.savePrices(db, SWAP, NOW); // nobody got it, so prices are not locked
+  const got: string[] = [];
+  const half = { sendTip: async (phone: string) => { if (phone === '2' && !got.includes('1x')) throw new Error('refused'); got.push(phone); return undefined; } };
+  assert.equal((await send(db, half)).failed, 1);
+  got.push('1x');
+  assert.deepEqual(await send(db, half), { sent: 1, failed: 0, problem: null });
+  assert.deepEqual(got, ['1', '1x', '2']);
+});
+
+test('someone who leaves while tips are going out gets nothing', async () => {
+  const db = setUp(), backend = createStandIn(db, () => NOW);
+  for (const phone of ['1', '2']) await join(db, phone);
+  const got: string[] = [];
+  await send(db, { sendTip: async (phone: string) => { got.push(phone); await backend.stop('2'); return undefined; } });
+  assert.deepEqual(got, ['1']);
+});
+
+test('example prices are labelled, and cannot go to real families', async () => {
+  const db = setUp(null);
+  tips.loadExample(db, NOW);
+  await join(db, '1');
+  const message = tips.weekView(db, true, NOW).tip?.message || '';
+  assert.match(message, /example prices/);
+  assert.match(message, /Garri will likely cost more in 3 months/, 'in December the model is sure about the example garri prices');
+  assert.equal(tips.weekView(db, false, NOW).tip, null, 'the example year never mixes with real prices');
+  const order = { example: true, checked: true, message };
+  await assert.rejects(tips.sendTip(db, createTest(), { examplesAllowed: false }, order, NOW), /cannot be sent/);
+  assert.equal((await tips.sendTip(db, createTest(), TEST, order, NOW)).sent, 1);
+});
+
+test('the team page needs the password, and never shows phone numbers', async () => {
+  const db = setUp();
+  await join(db, '2348001234567');
+  const whatsapp = createTest();
+  const { backend, extra } = start(LIVE, whatsapp, db);
+  const server = createApp(LIVE, whatsapp, backend, extra);
+  await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const post = (url: string, data: unknown, headers: Record<string, string> = {}) =>
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: typeof data === 'string' ? data : JSON.stringify(data) });
+  try {
+    assert.equal((await fetch(base, { redirect: 'manual' })).headers.get('location'), '/login');
+    assert.equal((await fetch(`${base}/api/state`)).status, 401);
+    const signIn = await post(`${base}/api/login`, { password: 'long enough' });
+    const headers = { Cookie: (signIn.headers.get('set-cookie') || '').split(';')[0] };
+    const answer = await (await fetch(`${base}/api/state`, { headers })).text();
+    assert.match(answer, /Family 1/);
+    assert.doesNotMatch(answer, /2348001234567/);
+    assert.equal((await post(`${base}/bot/seen`, { address: '2348001234567' })).status, 404, 'contract calls are off without BACKEND_KEY');
+    assert.equal((await post(`${base}/api/prices`, '{broken', headers)).status, 400);
+    assert.equal((await post(`${base}/api/prices`, { markets: ['A', 'B'], prices: [] }, headers)).status, 400);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});
+
+test('demo bookings: saved from the website, invited only when a person presses the button, deleted on STOP', async () => {
+  for (const typed of ['0803 123 4567', '08031234567', '+234 803 123 4567', '2348031234567', '(0803) 123-4567']) assert.equal(bookings.normalisePhone(typed), '+2348031234567', typed);
+  for (const bad of ['12345', '0603 123 4567', '+44 20 7946 0958', '0803 123 456', 'call me', 8031234567]) assert.equal(bookings.normalisePhone(bad), null, String(bad));
+  assert.equal(addressFor({ status: () => ({ provider: 'baileys', state: 'connected', qr: null, number: null }) }, '+2348031234567'), '2348031234567@s.whatsapp.net');
+  assert.equal(addressFor({ status: () => ({ provider: 'meta', state: 'ready', qr: null, number: null }) }, '+2348031234567'), '2348031234567');
+
+  const db = setUp(null), whatsapp = createTest(), sent: string[] = [];
+  const counting = { ...whatsapp, sendTip: async (to: string, text: string, at: string) => { sent.push(to); return whatsapp.sendTip(to, text, at); } };
+  assert.throws(() => bookings.book(db, { name: 'A', phone: '08031234567' }), /your name/);
+  assert.throws(() => bookings.book(db, { name: 'Ada <b>', phone: '08031234567' }), /your name/);
+  assert.throws(() => bookings.book(db, { name: 'Ada Obi', phone: '12345' }), /Nigerian mobile number/);
+  bookings.book(db, { name: 'Ada  Obi', phone: '0803 123 4567' }, NOW);
+  bookings.book(db, { name: 'Ada Obi', phone: '+2348031234567' }, NOW);
+  const [listed] = bookings.list(db);
+  assert.deepEqual(listed, { id: listed.id, name: 'Ada Obi', phoneEnd: '567', booked: '2026-12-16', invited: null }, 'one row, and only the last 3 digits');
+  assert.equal(sent.length, 0, 'booking alone sends nothing');
+
+  await bookings.invite(db, counting, listed.id, NOW);
+  assert.deepEqual(sent, ['+2348031234567']);
+  assert.match(whatsapp.chat('+2348031234567')[0].text, /Hello Ada\. Thank you for booking a Cort demo[\s\S]*Reply JOIN/);
+  await assert.rejects(bookings.invite(db, counting, listed.id, NOW), /already invited/);
+  await assert.rejects(bookings.invite(db, counting, 999, NOW), /gone/);
+
+  assert.equal(await createStandIn(db, () => NOW).stop('+2348031234567'), 'not-joined');
+  assert.equal(bookings.list(db).length, 0, 'STOP deletes the number from bookings too');
+  assert.equal(count(db, 'SELECT COUNT(*) AS n FROM bookings WHERE phone IS NOT NULL OR address IS NOT NULL'), 0);
+});
+
+test('the website, the model and the booking form are open to all; invitations need the password', async () => {
+  const db = setUp(null), whatsapp = createTest();
+  const { backend, extra } = start(LIVE, whatsapp, db);
+  const server = createApp(LIVE, whatsapp, backend, extra);
+  await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const post = (url: string, data: unknown) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  try {
+    const model = await fetch(`${base}/model/model.json`);
+    assert.equal(model.status, 200);
+    assert.ok(Array.isArray(((await model.json()) as { trusted: unknown }).trusted));
+    assert.equal((await fetch(`${base}/website`, { redirect: 'manual' })).headers.get('location'), '/website/');
+    for (const sneaky of ['/website/../bot/src/config.ts', '/website/%2e%2e/.env', '/website/.env', '/model/train.py']) {
+      assert.notEqual((await fetch(`${base}${sneaky}`, { redirect: 'manual' })).status, 200, sneaky);
+    }
+    assert.equal((await post(`${base}/api/book-demo`, { name: 'Ada Obi', phone: '0803 123 4567' })).status, 200, 'no sign-in needed');
+    const refused = await post(`${base}/api/book-demo`, { name: 'Ada Obi', phone: '123' });
+    assert.equal(refused.status, 400);
+    assert.match(((await refused.json()) as { error: string }).error, /Nigerian mobile number/);
+    assert.equal((await post(`${base}/api/invite`, { id: 1 })).status, 401, 'only the team can send invitations');
+    assert.equal((await fetch(`${base}/api/bookings`)).status, 401);
+    let limited = 0;
+    for (let i = 0; i < 10; i++) if ((await post(`${base}/api/book-demo`, { name: 'Ada Obi', phone: '0803 123 4567' })).status === 429) limited++;
+    assert.ok(limited >= 1, 'no more than 10 bookings an hour from one computer');
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});

@@ -12,6 +12,9 @@ header a { color: #fff; font-weight: 600; }
 main { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); gap: 20px; padding: 20px 28px; max-width: 1280px; margin: auto; align-items: start; }
 h2 { font-size: 21px; margin-bottom: 10px; }
 .card { background: #fff; border-radius: 16px; padding: 18px 20px; }
+.link { border-left: 6px solid #d9822b; }
+.link.ok { border-left-color: #2e7d4f; }
+.qr svg { width: 260px; max-width: 100%; height: auto; display: block; background: #fff; }
 .wide { grid-column: 1 / -1; }
 .scroll { overflow-x: auto; }
 

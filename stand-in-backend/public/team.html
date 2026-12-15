@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calabar Food Tips: team page</title><link rel="stylesheet" href="/style.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calabar Food Tips: team page (stand-in backend)</title><link rel="stylesheet" href="/style.css"></head>
 <body>
-<header><b>Calabar <span>Food Tips</span></b><nav><span class="mode" id="mode"></span><a href="/phone" target="_blank" id="phoneLink" hidden>Open test phone</a></nav></header>
+<header><b>Calabar <span>Food Tips</span></b><nav><span class="mode" id="mode"></span><a href="/phone" target="_blank" id="phoneLink" hidden>Open test phone</a><a href="/link" target="_blank" id="linkPage" hidden>WhatsApp link</a></nav></header>
 <main>
   <section class="card">
     <div class="switch"><button id="real">Real prices</button><button id="example">Example prices</button></div>
@@ -42,6 +42,17 @@
       <tbody id="logRows"></tbody>
     </table></div>
     <p class="small" id="noLog">No tips sent yet.</p>
+  </section>
+
+  <section class="card wide">
+    <h2>4. Demo bookings</h2>
+    <p class="small">People who filled in the form on the <a href="/website/" target="_blank">website</a>. Nobody gets a message until you press Send invitation. It asks them to reply JOIN.</p>
+    <div class="scroll"><table class="log" id="bookings" hidden>
+      <thead><tr><th>Name</th><th>Number ends</th><th>Booked</th><th>Invitation</th></tr></thead>
+      <tbody id="bookingRows"></tbody>
+    </table></div>
+    <p class="small" id="noBookings">No bookings yet.</p>
+    <p class="said" id="saidBookings" role="status"></p>
   </section>
 </main>
 <script>
@@ -137,6 +148,7 @@ function showResults() {
 function showAll() {
   $('mode').textContent = state.mode === 'live' ? 'LIVE: real WhatsApp' : 'TEST MODE: no real messages';
   $('phoneLink').hidden = state.mode !== 'test';
+  $('linkPage').hidden = state.mode === 'test';
   $('real').setAttribute('aria-pressed', !example);
   $('example').setAttribute('aria-pressed', example);
   showPrices(); showTip(); showResults();
@@ -193,6 +205,27 @@ $('send').onclick = () => run('saidSend', async () => {
   say('saidSend', `Sent to ${sent} ${sent === 1 ? 'family' : 'families'}.` + (failed ? ` ${failed} failed: ${problem}` : ''), failed > 0);
 });
 
+let shownBookings = '';
+function showBookings(list) {
+  if (JSON.stringify(list) === shownBookings) return; // redraw only when something changed, so focus stays put
+  shownBookings = JSON.stringify(list);
+  $('bookings').hidden = !list.length;
+  $('noBookings').hidden = !!list.length;
+  $('bookingRows').innerHTML = list.map(b => `<tr><td>${safe(b.name)}</td><td>…${safe(b.phoneEnd)}</td><td>${longDate(b.booked)}</td><td>${b.invited
+    ? `Sent ${longDate(b.invited)}` : `<button class="plain" data-invite="${b.id}">Send invitation</button>`}</td></tr>`).join('');
+}
+async function loadBookings() { showBookings((await call('/api/bookings')).bookings); }
+$('bookingRows').onclick = event => {
+  const id = Number(event.target.dataset.invite);
+  if (!id) return;
+  run('saidBookings', async () => {
+    event.target.disabled = true;
+    say('saidBookings', 'Sending...');
+    showBookings((await call('/api/invite', { id })).bookings);
+    say('saidBookings', 'Invitation sent.');
+  }).finally(() => { if (event.target.isConnected) event.target.disabled = false; });
+};
+
 // Keeps the replies up to date while the page is open.
 setInterval(async () => {
   if (busy || document.hidden || !state) return;
@@ -201,12 +234,14 @@ setInterval(async () => {
     if (busy || fresh.example !== example) return;
     state.families = fresh.families; state.tips = fresh.tips;
     showResults();
+    await loadBookings();
   } catch { /* try again next time */ }
 }, 4000);
 
 run('saidPrices', async () => {
   await load(false);
   if (state.mode === 'test' && !state.rows.length) await load(true);
+  await loadBookings();
 });
 </script>
 </body></html>

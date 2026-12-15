@@ -8,7 +8,7 @@ A free WhatsApp message, once a week, that tells a Calabar family **what to buy,
 
 We are not building a price list or an app to download.
 
-**Read this first:** we planned to lead with price *prediction*. We tested it on past prices for the South South region, which includes Calabar, and it did not work well enough (see "What the data showed"). So **we predict only when we can trust the prediction, and give a swap when we can't**, instead of a confident wrong answer. The project lead clarified this on 14 December 2026. No prediction has earned that trust yet, so today every family gets a swap or another tip.
+**Read this first:** we planned to lead with price *prediction*. We tested it on past prices for the South South region, which includes Calabar, and it did not work well enough (see "What the data showed"). So **we predict only when we can trust the prediction, and give a swap when we can't**, instead of a confident wrong answer. The project lead clarified this on 14 December 2026. **Update, 15 December 2026:** predictions now come from a small neural network, pre-trained on 74 Nigerian markets and fine-tuned on recent prices. The bar is 80%, and we start with the one food the model predicts best. Garri clears it: when the model was sure, garri cost more 3 months later 91% of the time (68 of 74). Rice, beans and other foods get a swap or another tip.
 
 ## The problem
 
@@ -21,7 +21,7 @@ We are not building a price list or an app to download.
 |---|---|
 | User | Squeezed Calabar households with a little room to change what they buy |
 | Price | Free for families. No paid partners |
-| Promise | Advice on what to do this week. A prediction only when it has been right at least 70% of the time before. Otherwise a swap |
+| Promise | Advice on what to do this week. A prediction from our price model only when it has been right at least 80% of the time before. Otherwise a swap |
 | Channel | One short WhatsApp message a week |
 | Foods | Beans, garri, rice, yam, onions |
 | Fresh prices | Collected in Calabar. **Our contact is in Lagos, so we need a collector here** |
@@ -71,7 +71,7 @@ The percentages are starting points, not tested values. Keep them in one setting
 | **Swap** (main) | The price ratio of two staples is at least 15% above its usual level | "Rice is unusually expensive next to garri this week. Swapping 1 kg saves about ₦X." |
 | **Cheaper market** (strongest at the start) | The same food is at least 10% cheaper at the other market | "Garri is ₦X less per kg at market B." Mention transport cost |
 | **Sharp rise** | A food rose at least 10% since last week | "Onions jumped this week. Buy only what you need." Don't claim the price will fall |
-| **Prediction** (checked first) | A food moved at least 3% in a month, and this method was right at least 70% of the time over 10 or more past tries. If not, use the swap rule | "Rice may cost more soon. If you need it this week, buy it now. This is a prediction. It can be wrong." |
+| **Prediction** (checked first) | The price model is at least 80% sure, and it was right at least 80% of the time over 10 or more past tries for that food. Today only garri passes, 3 months ahead. If not, use the swap rule | "Garri will likely cost more in 3 months. If you need it, buy it now. This is a prediction from our price model. It was right 9 times in 10 before, so it can be wrong." |
 | **Silence** | Nothing above applies | "No big changes this week. Buy as normal." |
 
 - Send one main tip per message.
@@ -131,7 +131,7 @@ https://microdata.worldbank.org/api/tables/data/fcv/wld_2021_rtfp_v02_m?ISO3=NGA
 ## What to tell the judges
 
 - **"Doesn't this exist?"** [Pricesense](https://nairametrics.com/2024/10/03/bank-of-industry-launches-mobile-app-to-check-food-prices-in-different-states) shows prices and [Coldtivate](https://engrxiv.org/preprint/view/3341) forecasts for farmers. We tell a family what to do this week. (We haven't done a full search for rivals.)
-- **"Does the prediction work?"** Not well enough yet. Our best results on past prices were 68% for rice and 66% for garri, and we need 70%. Until then, families get a swap instead of a confident wrong answer. See `prediction-test`.
+- **"Does the prediction work?"** For garri, yes: tested year by year on data it had never seen, the model was right 91% of the time when sure, and our bar is 80%. Rice and beans did not reach 80%, so they get a swap instead of a confident wrong answer. See `model/train.py`.
 - **"Do families save money?"** The test is too small to prove that. It shows whether they understand and act on the tips.
 - **"How does it keep running?"** Free for families, cheap to run, and could be funded by an NGO or government food programme.
 

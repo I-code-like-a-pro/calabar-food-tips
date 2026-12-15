@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WhatsApp link: Calabar Food Tips bot</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><b>Calabar <span>Food Tips</span></b><nav><span class="mode">Bot</span></nav></header>
+<main style="max-width:640px;grid-template-columns:1fr">
+  <section class="card link" id="link">
+    <h2>WhatsApp</h2>
+    <p id="linkText" role="status">Checking...</p>
+    <div class="qr" id="qr" hidden></div>
+    <p class="small" id="testLink" hidden><a href="/phone">Open the test phone</a></p>
+  </section>
+</main>
+<script>
+// Shows whether the bot is linked to WhatsApp, and the QR code to scan when it is not.
+const $ = id => document.getElementById(id);
+const LINK = {
+  test: 'Test mode: no real WhatsApp. Messages go to the test phone.',
+  starting: 'Starting WhatsApp...',
+  scan: 'Link the bot to its WhatsApp number. On that phone, open WhatsApp, go to Settings, then Linked devices, then Link a device, and scan this code.',
+  reconnecting: 'The connection to WhatsApp dropped. Trying again...',
+  ready: "Connected through Meta's WhatsApp Cloud API."
+};
+async function checkLink() {
+  let link;
+  try {
+    const response = await fetch('/api/whatsapp');
+    if (response.status === 401) return location.href = '/login';
+    link = await response.json();
+  } catch {
+    return setTimeout(checkLink, 5000);
+  }
+  const done = ['connected', 'ready', 'test'].includes(link.state);
+  $('link').classList.toggle('ok', done);
+  $('linkText').textContent = link.state === 'connected' ? `Linked to WhatsApp number +${link.number}. Families can message it now.` : LINK[link.state] || '';
+  $('testLink').hidden = link.state !== 'test';
+  $('qr').hidden = !link.qrSvg;
+  if (link.qrSvg) $('qr').innerHTML = link.qrSvg; // made by the bot's own server from WhatsApp's code
+  if (link.state !== 'test') setTimeout(checkLink, done ? 30000 : 3000);
+}
+checkLink();
+</script>
+</body></html>
