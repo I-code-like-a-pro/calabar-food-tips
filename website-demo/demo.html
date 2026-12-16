@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Book a demo of Cort</title>
   <meta name="description" content="Book a demo of Cort, the free weekly WhatsApp food tip for families in Calabar.">
-  <meta name="theme-color" content="#0b2545">
+  <meta name="theme-color" content="#f4f4f4">
   <!-- Where bookings go when this page is on the public website. On this computer (localhost) they go to the local server. -->
   <meta name="cort-api" content="https://api.techhyped.co">
   <!-- Built from website-demo/ (React, Tailwind and shadcn/ui). Edit there, then run: npm run build:website -->
@@ -17,14 +17,18 @@
   <header class="nav">
     <div class="nav-inner">
       <a class="brand" href="index.html" aria-label="Cort home">
-        <svg class="brand-mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
-          <circle cx="16" cy="16" r="15" fill="#1565c0"/>
-          <path d="M9 13h14l-1.6 9.2a2 2 0 0 1-2 1.8h-6.8a2 2 0 0 1-2-1.8z" fill="#fff"/>
-          <path d="M12 13c0-3 1.8-5 4-5s4 2 4 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        <svg class="brand-mark" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+          <path d="M5 9h14l-1.4 9.1A2.2 2.2 0 0 1 15.4 20H8.6a2.2 2.2 0 0 1-2.2-1.9z" fill="currentColor"/>
+          <path d="M8.5 9c0-3 1.6-5 3.5-5s3.5 2 3.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </svg>
-        <span>Cort</span>
+        <span>cort</span>
       </a>
-      <a class="btn btn-demo" href="demo.html" aria-current="page">Book a demo</a>
+      <nav class="nav-links" aria-label="Cort">
+        <a href="index.html#why">Why</a>
+        <a href="index.html#how">How it works</a>
+        <a href="index.html#trust">Our model</a>
+      </nav>
+      <a class="btn btn-dark btn-demo" href="demo.html" aria-current="page">Book a demo</a>
     </div>
   </header>
 
@@ -35,8 +39,15 @@
   </main>
 
   <footer class="foot">
-    <div class="wrap">
-      <p><strong>Cort</strong>. Free weekly food tips for families in Calabar, on WhatsApp.</p>
+    <div class="wrap foot-inner">
+      <a class="brand" href="index.html" aria-label="Cort home">
+        <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+          <path d="M5 9h14l-1.4 9.1A2.2 2.2 0 0 1 15.4 20H8.6a2.2 2.2 0 0 1-2.2-1.9z" fill="currentColor"/>
+          <path d="M8.5 9c0-3 1.6-5 3.5-5s3.5 2 3.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span>cort</span>
+      </a>
+      <p>Free weekly food tips for families in Calabar, on WhatsApp.</p>
     </div>
   </footer>
 </body>

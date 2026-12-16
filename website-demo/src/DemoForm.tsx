@@ -91,11 +91,11 @@ export function DemoForm() {
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-base font-bold">Your name</FormLabel>
+                <FormLabel className="text-[0.95rem] font-medium text-foreground">Your name</FormLabel>
                 <FormControl>
                   <Input autoComplete="name" maxLength={80} className="h-13 text-lg md:text-lg" {...field} />
                 </FormControl>
-                <FormMessage className="m-0 font-bold before:content-['!_']" />
+                <FormMessage className="m-0 font-semibold before:content-['!_']" />
               </FormItem>
             )}
           />
@@ -104,17 +104,17 @@ export function DemoForm() {
             name="phone"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-base font-bold">Phone number</FormLabel>
-                <FormDescription className="m-0 italic">Your WhatsApp number, for example 0803 123 4567</FormDescription>
+                <FormLabel className="text-[0.95rem] font-medium text-foreground">Phone number</FormLabel>
+                <FormDescription className="m-0">Your WhatsApp number, for example 0803 123 4567</FormDescription>
                 <FormControl>
                   <Input type="tel" inputMode="tel" autoComplete="tel" maxLength={20} className="h-13 text-lg md:text-lg" {...field} />
                 </FormControl>
-                <FormMessage className="m-0 font-bold before:content-['!_']" />
+                <FormMessage className="m-0 font-semibold before:content-['!_']" />
               </FormItem>
             )}
           />
           <p className="consent m-0">We'll send you a WhatsApp message about Cort. Reply STOP at any time and we delete your number.</p>
-          <Button type="submit" size="lg" className="h-14 w-full text-lg font-extrabold uppercase tracking-wide" disabled={form.formState.isSubmitting}>
+          <Button type="submit" size="lg" className="h-14 w-full text-base font-medium" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? 'Sending…' : 'Book my demo'}
           </Button>
           <p role="status" aria-live="polite" className={sendError ? 'form-status is-error m-0' : 'sr-only'}>{sendError}</p>

@@ -1,29 +1,29 @@
-/* Cort's "Book a demo" page. Blue, black and white only: every shadcn colour below is
-   navy #0b2545, blue #1565c0, black or white, as in website/style.css. The site's own
-   style.css (nav, footer, panels) sits in the "cort" layer, above Tailwind's reset and
+/* Cort's "Book a demo" page, styled after talise.io like the home page: every shadcn colour
+   below comes from website/style.css (near-black ink, grey lines, teal focus ring). The site's
+   own style.css (nav, footer, tiles) sits in the "cort" layer, above Tailwind's reset and
    below its utilities. */
 @layer theme, base, cort, components, utilities;
 @import "tailwindcss";
 @import "../../website/style.css" layer(cort);
 
-/* Tailwind's reset removes bold headings and link underlines; the home page has them. */
+/* Tailwind's reset removes link underlines; the home page has them. */
 @layer cort {
-  h1, h2, h3 { font-weight: 700; }
   a { text-decoration: underline; }
+  .nav a, .btn, .brand { text-decoration: none; }
 }
 
 :root {
-  --radius: 0.5rem;
+  --radius: 0.875rem;
   --background: #fff;
-  --foreground: #000;
-  --primary: #1565c0;
+  --foreground: #0a0a0a;
+  --primary: #0a0a0a;
   --primary-foreground: #fff;
-  --border: #0b2545;
-  --input: #0b2545;
-  --ring: #1565c0;
-  --destructive: #000; /* errors: black, bold, a "!" and a thick dashed border, so not colour alone */
-  --muted-foreground: #000;
-  --accent: #0b2545;
+  --border: rgba(10, 10, 10, 0.14);
+  --input: rgba(10, 10, 10, 0.18);
+  --ring: #139fae;
+  --destructive: #0a0a0a; /* errors: dark, bold, a "!" and a dashed border, so not colour alone */
+  --muted-foreground: #5f6466;
+  --accent: #2b2f31;
   --accent-foreground: #fff;
 }
 

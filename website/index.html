@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cort: one free WhatsApp food tip a week for families in Calabar</title>
   <meta name="description" content="Cort sends families in Calabar one free WhatsApp message a week to help them decide what food to buy.">
-  <meta name="theme-color" content="#0b2545">
+  <meta name="theme-color" content="#f4f4f4">
+  <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -14,56 +15,91 @@
   <header class="nav">
     <div class="nav-inner">
       <a class="brand" href="index.html" aria-label="Cort home">
-        <svg class="brand-mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
-          <circle cx="16" cy="16" r="15" fill="#1565c0"/>
-          <path d="M9 13h14l-1.6 9.2a2 2 0 0 1-2 1.8h-6.8a2 2 0 0 1-2-1.8z" fill="#fff"/>
-          <path d="M12 13c0-3 1.8-5 4-5s4 2 4 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        <svg class="brand-mark" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+          <path d="M5 9h14l-1.4 9.1A2.2 2.2 0 0 1 15.4 20H8.6a2.2 2.2 0 0 1-2.2-1.9z" fill="currentColor"/>
+          <path d="M8.5 9c0-3 1.6-5 3.5-5s3.5 2 3.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </svg>
-        <span>Cort</span>
+        <span>cort</span>
       </a>
-      <a class="btn btn-demo" href="demo.html">Book a demo</a>
+      <nav class="nav-links" aria-label="On this page">
+        <a href="#why">Why</a>
+        <a href="#how">How it works</a>
+        <a href="#trust">Our model</a>
+      </nav>
+      <a class="btn btn-dark btn-demo" href="demo.html">Book a demo</a>
     </div>
   </header>
 
   <main id="main">
     <section class="hero" aria-labelledby="problem-title">
+      <div class="glow" aria-hidden="true"></div>
       <div class="wrap hero-grid">
-        <div>
-          <p class="eyebrow">The problem</p>
+        <div class="hero-copy">
+          <a class="badge" href="#trust"><span class="badge-tag">New</span> Garri and rice predictions <span aria-hidden="true" class="chev">›</span></a>
           <h1 id="problem-title">Food keeps costing more. Families feel it every week.</h1>
-          <p class="lead">In Cross River State, food prices rose <strong>16.3%</strong> in the year to October 2026.</p>
-          <p class="source">Source: <a href="https://nairametrics.com/2026/11/17/top-10-most-affordable-states-to-live-in-nigeria-in-october-2026/" rel="noopener noreferrer">Nairametrics, citing the NBS</a></p>
+          <p class="lead">In Cross River State, food prices rose <strong>16.3%</strong> in the year to October 2026. Cort sends families one free WhatsApp tip a week to help them decide what to buy.</p>
+          <div class="actions">
+            <a class="btn btn-dark btn-big" href="demo.html">Book a demo</a>
+            <a class="btn btn-light btn-big" href="#how">How it works</a>
+          </div>
+          <p class="source">Price rise source: <a href="https://nairametrics.com/2026/11/17/top-10-most-affordable-states-to-live-in-nigeria-in-october-2026/" rel="noopener noreferrer">Nairametrics, citing the NBS</a></p>
         </div>
-        <svg class="hero-art" viewBox="0 0 240 180" aria-hidden="true" focusable="false">
-          <rect x="20" y="130" width="200" height="8" rx="4" fill="#0b2545"/>
-          <rect x="41.5" y="101.5" width="31" height="27" rx="5" fill="#fff" stroke="#0b2545" stroke-width="3"/>
-          <rect x="89.5" y="79.5" width="31" height="49" rx="5" fill="#fff" stroke="#0b2545" stroke-width="3"/>
-          <rect x="136" y="54" width="34" height="76" rx="5" fill="#1565c0"/>
-          <rect x="184" y="26" width="34" height="104" rx="5" fill="#1565c0"/>
-          <path d="M40 92 L104 70 L152 46 L206 16" fill="none" stroke="#0b2545" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M194 12 L208 15 L203 28" fill="none" stroke="#0b2545" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+
+        <div class="hero-visual" role="img" aria-label="An example Cort tip on WhatsApp: Garri will likely cost more in about 3 months. If you need it, buy it now. It was right 9 times in 10 before, so it can be wrong.">
+          <div class="phone" aria-hidden="true">
+            <div class="phone-notch"></div>
+            <div class="chat-head">
+              <span class="chat-avatar">c</span>
+              <span><strong>Cort</strong><small>Food tips for Calabar</small></span>
+            </div>
+            <div class="chat">
+              <p class="chat-day">Saturday</p>
+              <div class="bubble">
+                <p><strong>Food tip, Sat 19 Dec</strong></p>
+                <p><strong>Garri will likely cost more in about 3 months. If you need it, buy it now.</strong></p>
+                <p>This is a prediction from our price model. It was right 9 times in 10 before, so it can be wrong.</p>
+                <p>Did this help? Reply YES or NO.</p>
+                <span class="bubble-time">7:00</span>
+              </div>
+              <div class="bubble bubble-me">YES<span class="bubble-time">7:12</span></div>
+            </div>
+          </div>
+          <div class="float-chip" aria-hidden="true">
+            <span class="chip-icon"></span>
+            <span><strong>One tip a week</strong><small>Free, on WhatsApp</small></span>
+          </div>
+          <p class="example-note" aria-hidden="true">Example message</p>
+        </div>
       </div>
+    </section>
+
+    <section class="band" aria-labelledby="pain-title">
       <div class="wrap">
-        <ul class="pain">
-          <li>Many families spend all their money on food.</li>
-          <li>There is nothing left to save.</li>
-          <li>Price apps mostly list prices. They leave families to work out what to do.</li>
+        <p class="eyebrow">The problem</p>
+        <h2 id="pain-title">Most of the money goes on food.</h2>
+        <ul class="bento pain">
+          <li class="tile tile-glow tile-stat">
+            <span class="stat">16.3%</span>
+            <p>Rise in food prices in Cross River State, in the year to October 2026.</p>
+          </li>
+          <li class="tile"><span class="num" aria-hidden="true">01</span><p>Many families spend all their money on food.</p></li>
+          <li class="tile"><span class="num" aria-hidden="true">02</span><p>There is nothing left to save.</p></li>
+          <li class="tile"><span class="num" aria-hidden="true">03</span><p>Price apps mostly list prices. They leave families to work out what to do.</p></li>
         </ul>
       </div>
     </section>
 
-    <section class="why" aria-labelledby="why-title">
+    <section id="why" class="band" aria-labelledby="why-title">
       <div class="wrap">
         <p class="eyebrow">Why we do it</p>
         <h2 id="why-title">To help families make their money go further.</h2>
-        <p class="lead">A list of prices does not tell you what to do. Cort gives one clear piece of advice you can act on when you go to the market.</p>
-        <div class="compare">
-          <div class="compare-card compare-old">
+        <p class="lead narrow">A list of prices does not tell you what to do. Cort gives one clear piece of advice you can act on when you go to the market.</p>
+        <div class="bento compare">
+          <div class="tile compare-old">
             <h3>A price list says</h3>
             <p>"Rice: this much. Garri: this much. Beans: this much."</p>
           </div>
-          <div class="compare-card compare-new">
+          <div class="tile tile-dark compare-new">
             <h3>Cort says</h3>
             <p>What to buy now, what to swap, or where it is cheaper.</p>
           </div>
@@ -71,71 +107,92 @@
       </div>
     </section>
 
-    <section class="how" aria-labelledby="how-title">
+    <section id="how" class="band" aria-labelledby="how-title">
       <div class="wrap">
         <p class="eyebrow">How Cort helps</p>
         <h2 id="how-title">One free WhatsApp tip a week.</h2>
-
-        <ol class="steps">
-          <li>
-            <span class="step-num" aria-hidden="true">1</span>
-            <div>
-              <h3>We check the markets</h3>
-              <p>Our team collects food prices at markets in Calabar.</p>
-            </div>
+        <ol class="bento steps">
+          <li class="tile">
+            <span class="num" aria-hidden="true">01</span>
+            <h3>We check the markets</h3>
+            <p>Our team collects food prices at markets in Calabar.</p>
           </li>
-          <li>
-            <span class="step-num" aria-hidden="true">2</span>
-            <div>
-              <h3>Our model looks ahead</h3>
-              <p>A price model, trained on years of prices from 74 Nigerian markets, asks: will this food cost more in about 3 months?</p>
-            </div>
+          <li class="tile">
+            <span class="num" aria-hidden="true">02</span>
+            <h3>Our model looks ahead</h3>
+            <p>A price model, trained on years of prices from 74 Nigerian markets, asks: will this food cost more in about 3 months?</p>
           </li>
-          <li>
-            <span class="step-num" aria-hidden="true">3</span>
-            <div>
-              <h3>You get one message</h3>
-              <p>Once a week, on WhatsApp, you get one tip to help you decide what food to buy.</p>
-            </div>
+          <li class="tile tile-glow">
+            <span class="num" aria-hidden="true">03</span>
+            <h3>You get one message</h3>
+            <p>Once a week, on WhatsApp, you get one tip to help you decide what food to buy.</p>
           </li>
         </ol>
+      </div>
+    </section>
 
-        <div class="trust">
-          <h3>We only predict when we can trust it</h3>
-          <p>Cort only makes a prediction when the model has proved itself on that food. For garri, it must have been right at least 90% of the time before, and be at least 90% sure now. For rice, 80%. Every prediction says it can be wrong.</p>
-          <p>When we are not sure, you get a practical tip instead:</p>
-          <ul class="tips">
+    <section id="trust" class="band" aria-labelledby="trust-title">
+      <div class="wrap split">
+        <div>
+          <p class="eyebrow">Our model</p>
+          <h2 id="trust-title">We only predict when we can trust it.</h2>
+          <p class="muted">Cort only makes a prediction when the model has proved itself on that food. For garri, it must have been right at least 90% of the time before, and be at least 90% sure now. For rice, 80%. Every prediction says it can be wrong.</p>
+          <p class="muted">When we are not sure, you get a practical tip instead:</p>
+          <ul class="checks">
             <li><strong>A cheaper swap</strong>, like garri instead of rice.</li>
             <li><strong>A cheaper market</strong> for the same food.</li>
             <li><strong>A warning</strong> that a price just jumped.</li>
           </ul>
         </div>
 
-        <div class="one-food">
+        <div class="tile tile-glow foods">
           <h3>We start with two foods</h3>
-          <p>Many wrong predictions about many foods help no one. So Cort predicts only garri and rice, the two staples our model has proved itself on. Other foods still get a swap, a cheaper market or a price warning.</p>
+          <p class="muted">Many wrong predictions about many foods help no one. So Cort predicts only garri and rice, the two staples our model has proved itself on. Other foods still get a swap, a cheaper market or a price warning.</p>
+          <dl class="bars">
+            <div>
+              <dt>Garri</dt>
+              <dd><span class="bar bar-90" aria-hidden="true"><span></span></span>Predicts only when at least 90% sure</dd>
+            </div>
+            <div>
+              <dt>Rice</dt>
+              <dd><span class="bar bar-80" aria-hidden="true"><span></span></span>Predicts only when at least 80% sure</dd>
+            </div>
+          </dl>
         </div>
+      </div>
+    </section>
 
-        <ul class="promises" aria-label="What you can count on">
-          <li><span class="tick" aria-hidden="true"></span>Free</li>
-          <li><span class="tick" aria-hidden="true"></span>No app to download. It works in WhatsApp.</li>
-          <li><span class="tick" aria-hidden="true"></span>Reply STOP at any time and we delete your number.</li>
+    <section class="band" aria-label="What you can count on">
+      <div class="wrap">
+        <ul class="bento promises">
+          <li class="tile"><span class="tick" aria-hidden="true"></span>Free</li>
+          <li class="tile"><span class="tick" aria-hidden="true"></span>No app to download. It works in WhatsApp.</li>
+          <li class="tile"><span class="tick" aria-hidden="true"></span>Reply STOP at any time and we delete your number.</li>
         </ul>
       </div>
     </section>
 
     <section class="cta" aria-labelledby="cta-title">
       <div class="wrap">
-        <h2 id="cta-title">See Cort for yourself.</h2>
-        <p>Leave your name and phone number. We will show you how it works on WhatsApp.</p>
-        <a class="btn btn-big" href="demo.html">Book a demo</a>
+        <div class="cta-card">
+          <h2 id="cta-title">See Cort for yourself.</h2>
+          <p>Leave your name and phone number. We will show you how it works on WhatsApp.</p>
+          <a class="btn btn-white btn-big" href="demo.html">Book a demo</a>
+        </div>
       </div>
     </section>
   </main>
 
   <footer class="foot">
-    <div class="wrap">
-      <p><strong>Cort</strong>. Free weekly food tips for families in Calabar, on WhatsApp.</p>
+    <div class="wrap foot-inner">
+      <a class="brand" href="index.html" aria-label="Cort home">
+        <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+          <path d="M5 9h14l-1.4 9.1A2.2 2.2 0 0 1 15.4 20H8.6a2.2 2.2 0 0 1-2.2-1.9z" fill="currentColor"/>
+          <path d="M8.5 9c0-3 1.6-5 3.5-5s3.5 2 3.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span>cort</span>
+      </a>
+      <p>Free weekly food tips for families in Calabar, on WhatsApp.</p>
     </div>
   </footer>
 </body>

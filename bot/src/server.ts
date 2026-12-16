@@ -20,7 +20,7 @@ import { HttpError, errorText, readBody, readObject, parseJson, type Body, type 
 const PUBLIC = path.join(import.meta.dirname, '..', 'public');
 const SITE = path.join(import.meta.dirname, '..', '..', 'website');
 const MODEL_DIR = path.join(import.meta.dirname, '..', '..', 'model');
-const TYPES: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ts': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const TYPES: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ts': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2' };
 
 // Page scripts are written in TypeScript. Browsers run JavaScript, so the types are stripped as the file is sent.
 function contents(file: string): string | Buffer {
@@ -31,7 +31,7 @@ function siteFile(pathname: string): string | null {
   // The trained model and the code that runs it, which the tip page loads.
   const model = /^\/model\/(model\.json|rules\.ts|predict\.ts)$/.exec(pathname);
   if (model) return path.join(MODEL_DIR, model[1]);
-  const name = /^\/website\/([a-z0-9-]+\.(?:html|css|js|svg))?$/.exec(pathname);
+  const name = /^\/website\/([a-z0-9-]+\.(?:html|css|js|svg|woff2))?$/.exec(pathname);
   if (!name) return null;
   const file = path.join(SITE, name[1] || 'index.html');
   return fs.existsSync(file) ? file : null;

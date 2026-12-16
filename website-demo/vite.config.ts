@@ -16,7 +16,12 @@ export default defineConfig({
     modulePreload: false,
     rollupOptions: {
       input: path.resolve(import.meta.dirname, 'demo.html'),
-      output: { entryFileNames: 'demo.js', chunkFileNames: 'demo-[name].js', assetFileNames: 'demo[extname]' },
+      output: {
+        entryFileNames: 'demo.js',
+        chunkFileNames: 'demo-[name].js',
+        // The page's CSS becomes demo.css; the font keeps its name (geist.woff2), so both pages share one copy.
+        assetFileNames: ({ names }) => (names[0]?.endsWith('.css') ? 'demo[extname]' : '[name][extname]'),
+      },
     },
   },
 });
