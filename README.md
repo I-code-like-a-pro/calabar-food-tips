@@ -4,7 +4,7 @@ One free WhatsApp message a week that helps struggling Calabar families choose w
 
 Built for the TCC Hackathon 2026, "Solve Local Problems with Global Solutions".
 
-**Team:** _write every member's full name here. The rules require it._
+**Team:** Rhema Amasi, Emaediong Chrysanthus, Augustine Ikechukwu
 
 ## The problem
 

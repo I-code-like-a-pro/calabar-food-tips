@@ -4,6 +4,7 @@ import * as rules from '../../model/rules.ts';
 import { many, one, run, together, type Db, type Family, type PriceRow, type Tip } from './db.ts';
 import type { Config } from '../../bot/src/config.ts';
 import type { WhatsApp } from '../../bot/src/whatsapp.ts';
+import { errorText } from '../../bot/src/http.ts';
 
 export const FOODS = ['Rice', 'Garri', 'Beans', 'Yam', 'Onions'] as const;
 export type Food = typeof FOODS[number];
@@ -22,7 +23,7 @@ export function weekOf(now: Date): string {
   day.setUTCDate(day.getUTCDate() - (day.getUTCDay() + 6) % 7);
   return day.toISOString().slice(0, 10);
 }
-export const weeksBefore = (week: string, count: number) => new Date(Date.parse(week + 'T00:00:00Z') - count * 7 * DAY).toISOString().slice(0, 10);
+const weeksBefore = (week: string, count: number) => new Date(Date.parse(week + 'T00:00:00Z') - count * 7 * DAY).toISOString().slice(0, 10);
 const longDate = (now: Date) => new Date(now).toLocaleDateString('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'long', year: 'numeric' });
 const isFood = (value: unknown): value is Food => FOODS.includes(value as Food);
 
@@ -155,7 +156,6 @@ export interface SendOrder { example: boolean; message: unknown; checked: unknow
 export interface SendResult { sent: number; failed: number; problem: string | null }
 
 let sendingNow = false;
-const errorText = (error: unknown) => String(error instanceof Error ? error.message : error).slice(0, 200);
 
 // Sends this week's tip to every family that has not had it. Pressing it again only retries the ones that failed.
 export async function sendTip(db: Db, whatsapp: Pick<WhatsApp, 'sendTip'>, config: Pick<Config, 'examplesAllowed'>, { example, message, checked }: SendOrder, now: Date = new Date()): Promise<SendResult> {

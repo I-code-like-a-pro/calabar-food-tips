@@ -150,7 +150,7 @@ async function signIn(base: string) {
 
 test('the webhook answers real WhatsApp messages once, refuses fakes, and reports failures to the backend', async () => {
   const { backend, calls } = fakeBackend(), sent: any[] = [];
-  const meta = createMeta(KEYS, async (url, options) => { sent.push(JSON.parse(options.body)); return { ok: true, status: 200, json: async () => ({ messages: [{ id: 'm' }] }) }; });
+  const meta = createMeta(KEYS, async (_url, options) => { sent.push(JSON.parse(options.body)); return { ok: true, status: 200, json: async () => ({ messages: [{ id: 'm' }] }) }; });
   await withServer({ ...LIVE, provider: 'meta' }, meta, backend, async base => {
     const ask = (word: string) => fetch(`${base}/webhook?hub.mode=subscribe&hub.verify_token=${word}&hub.challenge=42`);
     assert.equal(await (await ask('word')).text(), '42');

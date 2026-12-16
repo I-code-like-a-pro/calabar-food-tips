@@ -22,7 +22,7 @@ function address(body: Body): string {
 }
 
 // The contract calls, exactly as the real backend must answer them.
-export function contractRoutes(backend: Backend): Record<string, Route> {
+function contractRoutes(backend: Backend): Record<string, Route> {
   return {
     'POST /bot/seen': ({ body }) => backend.seen(address(body)),
     'POST /bot/join': async ({ body }) => ({ result: await backend.join(address(body)) }),
@@ -40,7 +40,7 @@ export function contractRoutes(backend: Backend): Record<string, Route> {
   };
 }
 
-export function teamRoutes(config: Config, db: Db, whatsapp: WhatsApp, rates: RateBook = new RateBook()): Record<string, Route> {
+function teamRoutes(config: Config, db: Db, whatsapp: WhatsApp, rates: RateBook = new RateBook()): Record<string, Route> {
   const state = (example: boolean) => ({
     mode: config.mode, examplesAllowed: config.examplesAllowed, foods: tips.FOODS, example, rate: rates.status(),
     ...tips.weekView(db, example), ...tips.results(db, example)

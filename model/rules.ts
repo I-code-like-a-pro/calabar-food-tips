@@ -1,6 +1,7 @@
 // Turns this week's prices into one tip. Change the numbers here, nowhere else.
 // Predictions come from the trained neural network in model.json (see train.py and predict.ts), not from a rule.
-// It predicts only for foods where it was right at least 80% of the time before, and only when it is at least 80% sure now.
+// It predicts only for foods it is trusted for, and only when it is sure enough now. Both bars are in model.json
+// (trust and sure, 80% each today).
 // Runs in Node (the backend) and in the browser (the tip page), which loads it as a module.
 import trained from './model.json' with { type: 'json' };
 import { predictRise, type Model, type MonthPrice, type Prediction } from './predict.ts';

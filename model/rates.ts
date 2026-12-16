@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const CBN_URL = 'https://www.cbn.gov.ng/api/GetAllNFEM_Rates';
+const CBN_URL = 'https://www.cbn.gov.ng/api/GetAllNFEM_Rates';
 const HOUR = 60 * 60 * 1000;
 
 // Naira per US dollar, by day ('2026-12-15') or by month ('2026-12').
@@ -53,7 +53,7 @@ export function monthlyAverages(days: Rates): Rates {
   return Object.fromEntries(Object.entries(sums).sort().map(([month, [total, count]]) => [month, total / count]));
 }
 
-export async function fetchCbn(fetchFn: typeof fetch = fetch, timeoutMs = 2 * 60 * 1000): Promise<Rates> {
+async function fetchCbn(fetchFn: typeof fetch = fetch, timeoutMs = 2 * 60 * 1000): Promise<Rates> {
   const response = await fetchFn(CBN_URL, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) });
   if (!response.ok) throw new Error(`The CBN answered ${response.status}.`);
   return parseCbn(await response.json());

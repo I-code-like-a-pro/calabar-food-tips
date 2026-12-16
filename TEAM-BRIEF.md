@@ -71,7 +71,7 @@ The percentages are starting points, not tested values. Keep them in one setting
 | **Swap** (main) | The price ratio of two staples is at least 15% above its usual level | "Rice is unusually expensive next to garri this week. Swapping 1 kg saves about ₦X." |
 | **Cheaper market** (strongest at the start) | The same food is at least 10% cheaper at the other market | "Garri is ₦X less per kg at market B." Mention transport cost |
 | **Sharp rise** | A food rose at least 10% since last week | "Onions jumped this week. Buy only what you need." Don't claim the price will fall |
-| **Prediction** (checked first) | The price model is at least 80% sure, and it was right at least 80% of the time over 10 or more past tries for that food. Today only garri passes, 3 months ahead. If not, use the swap rule | "Garri will likely cost more in 3 months. If you need it, buy it now. This is a prediction from our price model. It was right 9 times in 10 before, so it can be wrong." |
+| **Prediction** (checked first) | The price model is at least 80% sure, and it was right at least 80% of the time over 10 or more past tries for that food. Today garri and rice pass, 3 months ahead (rice only with this month's exchange rate). If not, use the swap rule | "Garri will likely cost more in 3 months. If you need it, buy it now. This is a prediction from our price model. It was right 9 times in 10 before, so it can be wrong." |
 | **Silence** | Nothing above applies | "No big changes this week. Buy as normal." |
 
 - Send one main tip per message.
@@ -131,7 +131,7 @@ https://microdata.worldbank.org/api/tables/data/fcv/wld_2021_rtfp_v02_m?ISO3=NGA
 ## What to tell the judges
 
 - **"Doesn't this exist?"** [Pricesense](https://nairametrics.com/2024/10/03/bank-of-industry-launches-mobile-app-to-check-food-prices-in-different-states) shows prices and [Coldtivate](https://engrxiv.org/preprint/view/3341) forecasts for farmers. We tell a family what to do this week. (We haven't done a full search for rivals.)
-- **"Does the prediction work?"** For garri, yes: tested year by year on data it had never seen, the model was right 91% of the time when sure, and our bar is 80%. Rice and beans did not reach 80%, so they get a swap instead of a confident wrong answer. See `model/train.py`.
+- **"Does the prediction work?"** For garri, yes: tested year by year on data it had never seen, the model was right 91% of the time when sure, and our bar is 80%. Rice reached 83% once the model also saw the naira-to-dollar rate. Beans did not reach 80%, so it gets a swap instead of a confident wrong answer. See `model/train.py`.
 - **"Do families save money?"** The test is too small to prove that. It shows whether they understand and act on the tips.
 - **"How does it keep running?"** Free for families, cheap to run, and could be funded by an NGO or government food programme.
 
