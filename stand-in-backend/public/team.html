@@ -2,11 +2,17 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cort: team page (stand-in backend)</title><link rel="stylesheet" href="/style.css"></head>
 <body>
-<header><b>Cort</b><nav><span class="mode" id="mode"></span><a href="/phone" target="_blank" id="phoneLink" hidden>Open test phone</a><a href="/link" target="_blank" id="linkPage" hidden>WhatsApp link</a></nav></header>
+<header><a class="brand" href="/" aria-label="Cort team page"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M5 9h14l-1.4 9.1A2.2 2.2 0 0 1 15.4 20H8.6a2.2 2.2 0 0 1-2.2-1.9z" fill="currentColor"/><path d="M8.5 9c0-3 1.6-5 3.5-5s3.5 2 3.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>cort</span><small>team</small></a><nav><span class="mode" id="mode"></span><a href="/phone" target="_blank" id="phoneLink" hidden>Open test phone</a><a href="/link" target="_blank" id="linkPage" hidden>WhatsApp link</a></nav></header>
 <main>
+  <div class="page-head">
+    <p class="eyebrow">Team page</p>
+    <h1>This week's tip.</h1>
+    <p class="small">Enter the prices, check the tip, then send it to families.</p>
+  </div>
+
   <section class="card">
     <div class="switch"><button id="real">Real prices</button><button id="example">Example prices</button></div>
-    <h2>1. This week's prices</h2>
+    <h2><span class="step" aria-hidden="true">1</span>This week's prices</h2>
     <p class="small" id="week"></p>
     <div class="scroll"><table class="prices">
       <thead>
@@ -21,7 +27,7 @@
   </section>
 
   <section class="card">
-    <h2>2. The tip</h2>
+    <h2><span class="step" aria-hidden="true">2</span>The tip</h2>
     <p id="noTip"></p>
     <div id="tip" hidden>
       <div id="warnings"></div>
@@ -36,7 +42,7 @@
   </section>
 
   <section class="card wide">
-    <h2>3. Families and replies</h2>
+    <h2><span class="step" aria-hidden="true">3</span>Families and replies</h2>
     <div class="facts" id="facts"></div>
     <div class="scroll"><table class="log" id="log" hidden>
       <thead><tr><th>Sent</th><th>Tip</th><th>Got it</th><th>Helped</th><th>Did not help</th><th>Bought differently</th></tr></thead>
@@ -46,7 +52,7 @@
   </section>
 
   <section class="card wide">
-    <h2>4. Demo bookings</h2>
+    <h2><span class="step" aria-hidden="true">4</span>Demo bookings</h2>
     <p class="small">People who filled in the form on the <a href="/website/" target="_blank">website</a>. Nobody gets a message until you press Send invitation. It asks them to reply JOIN.</p>
     <div class="scroll"><table class="log" id="bookings" hidden>
       <thead><tr><th>Name</th><th>Number ends</th><th>Booked</th><th>Invitation</th></tr></thead>
