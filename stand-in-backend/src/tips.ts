@@ -1,6 +1,6 @@
 // TEMPORARY STAND-IN BACKEND. The real backend replaces this folder.
-// Weekly prices, the tip they lead to, and sending it. The tip rules themselves are the model: model/rules.js.
-import rules from '../../model/rules.js';
+// Weekly prices, the tip they lead to, and sending it. The tip rules themselves are the model: model/rules.ts.
+import * as rules from '../../model/rules.ts';
 import { many, one, run, together, type Db, type Family, type PriceRow, type Tip } from './db.ts';
 import type { Config } from '../../bot/src/config.ts';
 import type { WhatsApp } from '../../bot/src/whatsapp.ts';

@@ -1,0 +1,9 @@
+{
+  // The page scripts, which run in the browser. The server strips their types as it sends them.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom", "dom.iterable"]
+  },
+  "include": ["bot/public/*.ts", "stand-in-backend/public/*.ts", "tip-page/*.ts"],
+  "exclude": []
+}

@@ -2,11 +2,12 @@
 //   For WhatsApp:  /webhook (Meta only)
 //   For the backend, with "Authorization: Bearer <BOT_KEY>":  POST /send, GET /status
 //   For people, after signing in:  /link (link the bot's WhatsApp number), /phone (pretend phone, test mode only)
-//   For everyone:  /website/ (Cort's website, from the website folder) and /model/model.json (the trained price model)
+//   For everyone:  /website/ (Cort's website, from the website folder) and /model/ (the trained model, and the code that runs it)
 // The stand-in backend adds its own pages and calls through `extra`.
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { stripTypeScriptTypes } from 'node:module';
 import crypto from 'node:crypto';
 import QRCode from 'qrcode';
 import type { Config } from './config.ts';
@@ -18,11 +19,18 @@ import { HttpError, errorText, readBody, readObject, parseJson, type Body, type 
 
 const PUBLIC = path.join(import.meta.dirname, '..', 'public');
 const SITE = path.join(import.meta.dirname, '..', '..', 'website');
-const MODEL = path.join(import.meta.dirname, '..', '..', 'model', 'model.json');
-const TYPES: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const MODEL_DIR = path.join(import.meta.dirname, '..', '..', 'model');
+const TYPES: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ts': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json' };
+
+// Page scripts are written in TypeScript. Browsers run JavaScript, so the types are stripped as the file is sent.
+function contents(file: string): string | Buffer {
+  return file.endsWith('.ts') ? stripTypeScriptTypes(fs.readFileSync(file, 'utf8')) : fs.readFileSync(file);
+}
 // The website is plain files. Only simple file names are served, so nothing outside the folder can be reached.
 function siteFile(pathname: string): string | null {
-  if (pathname === '/model/model.json') return MODEL;
+  // The trained model and the code that runs it, which the tip page loads.
+  const model = /^\/model\/(model\.json|rules\.ts|predict\.ts)$/.exec(pathname);
+  if (model) return path.join(MODEL_DIR, model[1]);
   const name = /^\/website\/([a-z0-9-]+\.(?:html|css|js|svg))?$/.exec(pathname);
   if (!name) return null;
   const file = path.join(SITE, name[1] || 'index.html');
@@ -113,9 +121,11 @@ export function createApp(config: Config, whatsapp: WhatsApp, backend: Backend, 
   // ---- Pages for people ----
   const files: Record<string, string> = {
     '/login': path.join(PUBLIC, 'login.html'),
+    '/login.js': path.join(PUBLIC, 'login.ts'),
     '/style.css': path.join(PUBLIC, 'style.css'),
     '/link': path.join(PUBLIC, 'link.html'),
-    ...(isTest ? { '/phone': path.join(PUBLIC, 'phone.html') } : {}),
+    '/link.js': path.join(PUBLIC, 'link.ts'),
+    ...(isTest ? { '/phone': path.join(PUBLIC, 'phone.html'), '/phone.js': path.join(PUBLIC, 'phone.ts') } : {}),
     ...extra?.files
   };
   const test = isTest ? whatsapp as TestWhatsApp : null;
@@ -178,7 +188,7 @@ export function createApp(config: Config, whatsapp: WhatsApp, backend: Backend, 
     const site = method === 'GET' ? siteFile(url.pathname) : null;
     if (site) {
       response.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
-      return response.writeHead(200, { 'Content-Type': TYPES[path.extname(site)] + '; charset=utf-8', 'Cache-Control': 'no-cache' }).end(fs.readFileSync(site));
+      return response.writeHead(200, { 'Content-Type': TYPES[path.extname(site)] + '; charset=utf-8', 'Cache-Control': 'no-cache' }).end(contents(site));
     }
     if (extra?.publicApi && Object.hasOwn(extra.publicApi, route)) {
       allowPublicCall(request);
@@ -194,14 +204,13 @@ export function createApp(config: Config, whatsapp: WhatsApp, backend: Backend, 
 
     const page = url.pathname === '/' && !files['/'] ? '/link' : url.pathname;
     const file = method === 'GET' && Object.hasOwn(files, page) ? files[page] : null;
-    const needsNoLogin = page === '/login' || page === '/style.css';
+    const needsNoLogin = page === '/login' || page === '/login.js' || page === '/style.css';
     if (!needsNoLogin && !signedIn(request)) {
       if (file) return response.writeHead(302, { Location: '/login' }).end();
       throw new HttpError(401, 'Please sign in again.');
     }
     if (file) {
-      const type = file.endsWith('.css') ? 'text/css' : 'text/html';
-      return response.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-cache' }).end(fs.readFileSync(file));
+      return response.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] + '; charset=utf-8', 'Cache-Control': 'no-cache' }).end(contents(file));
     }
     if (!Object.hasOwn(api, route)) throw new HttpError(404, 'Not found');
     return json(await api[route]({ url, body: data }));

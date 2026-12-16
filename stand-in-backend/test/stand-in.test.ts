@@ -250,7 +250,18 @@ test('the website, the model and the booking form are open to all; invitations n
     assert.equal(model.status, 200);
     assert.ok(Array.isArray(((await model.json()) as { trusted: unknown }).trusted));
     assert.equal((await fetch(`${base}/website`, { redirect: 'manual' })).headers.get('location'), '/website/');
-    for (const sneaky of ['/website/../bot/src/config.ts', '/website/%2e%2e/.env', '/website/.env', '/model/train.py']) {
+    // Page scripts are TypeScript; the browser gets them as JavaScript, with the types stripped.
+    const rules = await fetch(`${base}/model/rules.ts`);
+    assert.equal(rules.status, 200);
+    assert.match(rules.headers.get('content-type') || '', /^text\/javascript/);
+    const rulesCode = await rules.text();
+    assert.match(rulesCode, /export function decideTip\(foods\s*, markets\s*, s\s*= SETTINGS\)/, 'types stripped from rules.ts');
+    assert.doesNotMatch(rulesCode, /: FoodPrices\[\]|interface Settings/);
+    const login = await fetch(`${base}/login.js`);
+    assert.equal(login.status, 200, 'the sign-in script needs no sign-in');
+    assert.doesNotMatch(await login.text(), / as HTMLFormElement/);
+    for (const page of ['/team.js', '/link.js', '/tip-page.js']) assert.equal((await fetch(`${base}${page}`, { redirect: 'manual' })).status, 302, `${page} needs sign-in`);
+    for (const sneaky of ['/website/../bot/src/config.ts', '/website/%2e%2e/.env', '/website/.env', '/model/train.py', '/model/test.ts']) {
       assert.notEqual((await fetch(`${base}${sneaky}`, { redirect: 'manual' })).status, 200, sneaky);
     }
     assert.equal((await post(`${base}/api/book-demo`, { name: 'Ada Obi', phone: '0803 123 4567' })).status, 200, 'no sign-in needed');

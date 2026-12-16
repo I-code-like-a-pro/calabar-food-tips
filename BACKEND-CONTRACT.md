@@ -71,10 +71,10 @@ Content-Type: application/json
 
 ## 3. Using the prediction model
 
-The prediction model is a small **neural network**, trained by `model/train.py` and saved in `model/model.json`. `model/predict.js` runs it in JavaScript, so the backend needs no Python. `model/rules.js` puts it together with the other tips (swap, cheaper market, sharp rise) and returns one tip. Types are in `model/rules.d.ts`.
+The prediction model is a small **neural network**, trained by `model/train.py` and saved in `model/model.json`. `model/predict.ts` runs it in TypeScript, so the backend needs no Python. `model/rules.ts` puts it together with the other tips (swap, cheaper market, sharp rise) and returns one tip, with its types. Node.js 22.18 or later runs the `.ts` files directly.
 
 ```js
-const { decideTip, fullMessage } = require('./model/rules.js');
+import { decideTip, fullMessage } from './model/rules.ts';
 
 const tip = decideTip([
   // per food: prices at the two markets, the average naira per kg last week and 4 weeks ago,
@@ -96,10 +96,16 @@ fullMessage(tip, '16 December 2026', false); // the whole WhatsApp message. true
 - Foods: Rice, Garri, Beans, Yam, Onions.
 - **Keep every month's prices.** The model reads up to 13 months of history per food. Average all of a month's prices per kg for that food.
 - The model predicts only for foods it is trusted for (`model.json` → `trusted`), and only when it is at least 80% sure.
+- **Rice also needs the naira-to-dollar rate.** Rice is mostly imported, so its version of the model also sees how the naira moved against the US dollar. `model.json` holds the monthly rates it was trained with, which run a few months behind. Keep a table of the official rate (the monthly average of the Central Bank of Nigeria's rate) and pass the newer months as `rates`:
+  ```js
+  import { SETTINGS } from './model/rules.ts';
+  decideTip(foods, markets, { ...SETTINGS, rates: { '2026-09': 1349.8, '2026-10': 1361.2, '2026-11': 1372.5, '2026-12': 1380.0 } });
+  ```
+  Without this month's rate, rice gets no prediction (the check says so) and the other tips carry on as normal. The other foods don't use the rate.
 - Once Calabar has 24 months of its own prices, export them as `month,food,price_per_kg` and run `python model/train.py --calabar that-file.csv` to fine-tune the model on them. The bot team can do this.
 - **A person must read and approve every tip before it goes out.** Send exactly the text they approved.
 - Never mix example prices with real ones.
-- If the backend is not written in JavaScript, tell the bot team: we can put the model behind a web address.
+- If the backend is not written in TypeScript or JavaScript, tell the bot team: we can put the model behind a web address.
 
 `stand-in-backend/src/tips.ts` shows all of this working: saving prices, filling in last week and 4 weeks ago, building each food's monthly history, checking for typing mistakes, the approval, and sending with retries.
 

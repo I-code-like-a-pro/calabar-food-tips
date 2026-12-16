@@ -12,17 +12,5 @@
     <p class="said bad" id="said" role="status"></p>
   </form>
 </main>
-<script>
-document.getElementById('form').onsubmit = async event => {
-  event.preventDefault();
-  const said = document.getElementById('said'), password = document.getElementById('password').value;
-  try {
-    const response = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
-    if (response.ok) location.href = '/';
-    else said.textContent = (await response.json()).error;
-  } catch {
-    said.textContent = 'No connection. Please try again.';
-  }
-};
-</script>
+<script type="module" src="/login.js"></script>
 </body></html>

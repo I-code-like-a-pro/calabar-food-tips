@@ -72,7 +72,13 @@ export function teamRoutes(config: Config, db: Db, whatsapp: WhatsApp): Record<s
 export function start(config: Config, whatsapp: WhatsApp, db: Db = openDb(config.dataDir, config.mode)) {
   const backend = createStandIn(db);
   const extra: Extra = {
-    files: { '/': path.join(PUBLIC, 'team.html') },
+    files: {
+      '/': path.join(PUBLIC, 'team.html'),
+      '/team.js': path.join(PUBLIC, 'team.ts'),
+      // The one-page tip maker from before the sprint. Its script loads /model/rules.ts.
+      '/tip-page': path.join(import.meta.dirname, '..', '..', 'tip-page', 'index.html'),
+      '/tip-page.js': path.join(import.meta.dirname, '..', '..', 'tip-page', 'tip.ts'),
+    },
     api: teamRoutes(config, db, whatsapp),
     keyApi: { key: config.backendKey, routes: contractRoutes(backend) },
     // The website's "Book a demo" form. Anyone can send it, so the server limits how often.

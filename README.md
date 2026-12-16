@@ -18,7 +18,7 @@ Food prices in Cross River State rose about 16% in the year to October 2026 ([Na
 4. Families get it on WhatsApp, and reply YES or NO.
 5. The team page counts who it helped, and who bought something different because of it.
 
-**Sure, or swap.** Predictions come from a small neural network. It is pre-trained on 17,000 months of surveyed prices from 74 Nigerian markets (World Bank), and fine-tuned on Calabar's own prices once we have 24 months of them. It predicts whether a food will cost more 3 months from now. We start with the food it predicts best, and it predicts only when it was right at least 80% of the time before and is at least 80% sure now. Tested year by year on southern markets, using only data from before each year, it was right **68 of 74 times (91%) for garri** when sure. Rice (0 of 2) and beans (55%) did not reach 80%, so they get no predictions. When there is nothing to predict, families get another tip: a swap, a cheaper market, a warning about a sharp rise, or "buy as normal".
+**Sure, or swap.** Predictions come from a small neural network. It is pre-trained on 17,000 months of surveyed prices from 74 Nigerian markets (World Bank), and fine-tuned on Calabar's own prices once we have 24 months of them. It predicts whether a food will cost more 3 months from now. We start with the food it predicts best, and it predicts only when it was right at least 80% of the time before and is at least 80% sure now. Tested year by year on southern markets, using only data from before each year, it was right **68 of 74 times (91%) for garri** when sure. Rice is mostly imported, so its version of the model also sees how the naira moved against the US dollar: with it, rice was right **72 of 87 times (83%)**; without it, the model was almost never sure about rice. Rice needs the current month's exchange rate to predict. Beans (55%) did not reach 80%, so it gets no predictions. When there is nothing to predict, families get another tip: a swap, a cheaper market, a warning about a sharp rise, or "buy as normal".
 
 **What families can send:** `JOIN`, `TIP`, `YES`, `NO`, `HELP`, `STOP`.
 
@@ -70,19 +70,21 @@ To connect real WhatsApp, follow [WIRING.md](WIRING.md). The simplest way is Bai
 | `bot/src/main.ts` | Starts the bot |
 | **Model** | |
 | `model/train.py` | Pre-trains and fine-tunes the neural network, tests it year by year, and saves it to `model/model.json` |
-| `model/predict.js` | Runs the saved network in JavaScript, so the bot and backend need no Python |
+| `model/predict.ts` | Runs the saved network in TypeScript, so the bot and backend need no Python |
 | `model/data/nigeria-prices.csv` | The training data: World Bank surveyed prices for 74 Nigerian markets |
-| `model/rules.js` | Turns this week's prices into one tip: the model's prediction when it is sure, otherwise a swap or another tip. Every threshold in one place. JavaScript, because the tip page also runs it in the browser. `rules.d.ts` gives it types |
+| `model/rules.ts` | Turns this week's prices into one tip: the model's prediction when it is sure, otherwise a swap or another tip. Every threshold in one place. The tip page runs it in the browser too |
+| `model/data/ngn-usd.csv` | Naira per US dollar by month (World Bank), which rice's version of the model also sees |
 | `model/prediction-test/` | The earlier rule-based test, kept to compare against |
 | **Stand-in backend** | |
 | `stand-in-backend/src/standin.ts` | The six contract calls, kept in SQLite |
 | `stand-in-backend/src/tips.ts` | Weekly prices, checks for typing mistakes, sending with retries |
-| `stand-in-backend/public/team.html` | The team page |
+| `stand-in-backend/public/team.html` | The team page, with its script in `team.ts` |
+| `tip-page/` | The one-page tip maker from before the sprint, at `/tip-page` on the stand-in backend |
 | **Website** | |
 | `website/` | Cort's public website, served at `/website/`: the home page (plain HTML) and the built Book a demo page |
 | `website-demo/` | Source of the Book a demo page: React, Tailwind and a [shadcn/ui](https://ui.shadcn.com) form (react-hook-form and zod). `npm run build:website` builds it into `website/` |
 
-**Stack:** TypeScript on Node.js 22, which runs it directly. The web server, the SQLite database, the tests and the security checks use only what comes with Node.js. Outside packages: [Baileys](https://github.com/WhiskeySockets/Baileys) to connect to WhatsApp, and [qrcode](https://github.com/soldair/node-qrcode) to draw the QR code. TypeScript checks the types with `npm run typecheck`. The Book a demo page uses React, Tailwind CSS and shadcn/ui; it is built ahead of time, so running the bot needs none of them. To change it: `npm --prefix website-demo install`, then `npm run build:website`. The price model is trained in Python with [scikit-learn](https://scikit-learn.org) and NumPy. Python is needed only to retrain it: `pip install scikit-learn numpy`, then `python model/train.py`.
+**Stack:** TypeScript end to end, on Node.js 22, which runs it directly: the bot, the backend, the model's predictions and tips, the tests, and the pages' scripts. The server strips the types from page scripts as it sends them to the browser, so there is no build step. `npm run typecheck` checks the Node code and the browser code. Only training is Python. The web server, the SQLite database, the tests and the security checks use only what comes with Node.js. Outside packages: [Baileys](https://github.com/WhiskeySockets/Baileys) to connect to WhatsApp, and [qrcode](https://github.com/soldair/node-qrcode) to draw the QR code. The Book a demo page is TypeScript too, with React, Tailwind CSS and shadcn/ui; it is built ahead of time, so running the bot needs none of them. To change it: `npm --prefix website-demo install`, then `npm run build:website`. The price model is trained in Python with [scikit-learn](https://scikit-learn.org) and NumPy. Python is needed only to retrain it: `pip install scikit-learn numpy`, then `python model/train.py`.
 
 **Safety**
 - Nobody is added unless they send `JOIN`. `STOP` deletes their number.
@@ -96,7 +98,7 @@ To connect real WhatsApp, follow [WIRING.md](WIRING.md). The simplest way is Bai
 
 The sprint began on Monday 14 December 2026 at 4:00 PM.
 
-**Before the sprint:** the idea and research, the prediction test, the tip rules (`model/rules.js`), and a one-page tip maker (`tip-page/index.html`) that only made text to copy.
+**Before the sprint:** the idea and research, the prediction test, the tip rules (`model/rules.ts`, JavaScript then), and a one-page tip maker (`tip-page/index.html`) that only made text to copy.
 
 **During the sprint:** everything in `bot/` and `stand-in-backend/`, and `BACKEND-CONTRACT.md`:
 - the WhatsApp bot, with joining, leaving, tips and replies

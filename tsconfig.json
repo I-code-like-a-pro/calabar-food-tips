@@ -12,7 +12,10 @@
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
     "noUncheckedSideEffectImports": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "resolveJsonModule": true
   },
-  "include": ["bot/**/*.ts", "stand-in-backend/**/*.ts", "model/rules.d.ts"]
+  "include": ["bot/**/*.ts", "stand-in-backend/**/*.ts", "model/**/*.ts"],
+  // Page scripts run in the browser: tsconfig.browser.json checks them.
+  "exclude": ["bot/public", "stand-in-backend/public", "tip-page"]
 }

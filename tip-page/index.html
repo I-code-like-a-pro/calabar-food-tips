@@ -27,23 +27,4 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:11px;padding:11p
 <label class="ok"><input type="checkbox" id="ok"> I have checked this tip</label><div class="acts"><button id="copy" disabled>Copy for WhatsApp</button><button id="save" disabled>Save to log</button><span id="said" role="status"></span></div></div></section>
 <section class="card log hide" id="lg"><h2>Tips so far</h2><ul id="ll"></ul></section>
 </main>
-<script src="../model/rules.js"></script><script>
-const $=i=>document.getElementById(i),FOODS=['Rice','Garri','Beans','Yam','Onions'],KEY='calabar-food-tips-log';let tip=null;
-$('tb').innerHTML=FOODS.map((f,i)=>`<tr><td>${f}</td>`+['a','b'].map(m=>`<td><input type="number" min="0" id="${m}p${i}" aria-label="${f} price, ${m=='a'?'first':'second'} market"></td><td class="kg"><input type="number" min="0" step="any" id="${m}k${i}" aria-label="${f} size in kg, ${m=='a'?'first':'second'} market"></td><td class="pk" id="${m}u${i}"></td>`).join('')+`<td><input type="number" min="0" id="l${i}" aria-label="${f} last week, naira per kg"></td><td><input type="number" min="0" id="m${i}" aria-label="${f} last month, naira per kg"></td></tr>`).join('');
-const num=i=>parseFloat($(i).value)||0,read=()=>FOODS.map((name,i)=>({name,a:{price:num('ap'+i),kg:num('ak'+i)},b:{price:num('bp'+i),kg:num('bk'+i)},last:num('l'+i),month:num('m'+i)}));
-const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])),bold=s=>esc(s).replace(/\*(.+?)\*/g,'<b>$1</b>');
-const today=()=>new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),text=()=>fullMessage(tip,today(),$('ex').checked);
-function reset(){tip=null;$('out').classList.add('hide');$('empty').classList.remove('hide');$('empty').textContent='Enter the prices, then press the yellow button.'}
-document.querySelector('table').addEventListener('input',()=>{read().forEach((f,i)=>['a','b'].forEach(m=>{const v=perKg(f[m]);$(m+'u'+i).textContent=v?naira(v)+'/kg':''}));reset()});
-$('ex').onchange=()=>{if(tip){$('msg').innerHTML=bold(text());approve(false)}};
-function approve(v){$('ok').checked=v;$('copy').disabled=$('save').disabled=!v;$('said').textContent=''}
-$('go').onclick=()=>{tip=decideTip(read(),[$('ma').value||'Market A',$('mb').value||'Market B']);if(tip.kind==='empty'){const w=tip.why;reset();$('empty').textContent=w;return}
- $('empty').classList.add('hide');$('out').classList.remove('hide');$('chk').innerHTML=tip.checks.map(c=>`<p class="${c.hit?'hit':c.unsure?'uns':''}"><b>${c.name}</b><span>${esc(c.text)}</span></p>`).join('');$('msg').innerHTML=bold(text());$('why').textContent=tip.why;approve(false)};
-$('ok').onchange=e=>approve(e.target.checked);
-$('copy').onclick=async()=>{let done=false;try{await navigator.clipboard.writeText(text());done=true}catch{const a=document.createElement('textarea');a.value=text();document.body.append(a);a.select();try{done=document.execCommand('copy')}catch{}a.remove()}
- $('said').textContent=done?'Copied. Paste it in WhatsApp.':'Could not copy. Select the message and copy it.'};
-const log=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch{return[]}};
-function show(){const l=log();$('lg').classList.toggle('hide',!l.length);$('ll').innerHTML=l.map(x=>`<li><span>${bold(x.message.split('\n').slice(1,-1).join(' '))}</span><span>${esc(x.date)}${x.example?', example':''}</span></li>`).join('')}
-$('save').onclick=()=>{localStorage.setItem(KEY,JSON.stringify([{date:today(),example:$('ex').checked,kind:tip.kind,message:text(),prices:read(),why:tip.why},...log()]));$('save').disabled=true;$('said').textContent='Saved.';show()};
-show();
-</script></body></html>
+<script type="module" src="/tip-page.js"></script></body></html>

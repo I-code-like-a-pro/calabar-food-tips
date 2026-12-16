@@ -5,11 +5,13 @@ Run:  python model/train.py
 
 1. Pre-train on every surveyed month from every Nigerian market in model/data/nigeria-prices.csv
    (World Bank Real-Time Food Prices): rice, garri, beans, maize, yam, millet, onions and sorghum.
+   Two versions are trained. The second also sees how the naira moved against the US dollar
+   (model/data/ngn-usd.csv), and is used for the foods in RATE_FOODS: rice, which is mostly imported.
 2. Fine-tune on recent prices: Calabar's own monthly prices once the team has collected at least 24 months.
 3. Test it fairly: for each year from 2019, train only on what was known before that year, then predict that year.
    A food is trusted only if, when the model was at least 80% sure, it was right at least 80% of the time
    over at least 10 predictions. Every other food gets a swap or another tip instead.
-4. Save the trained network to model/model.json. model/predict.js runs it in the bot and the backend, with no Python.
+4. Save the trained network to model/model.json. model/predict.ts runs it in the bot and the backend, with no Python.
 """
 import argparse, csv, json, math, os, sys, warnings
 from datetime import date
@@ -31,6 +33,9 @@ COLUMNS = {'gari_fao': 'garri', 'rice_fao': 'rice', 'rice': 'rice', 'maize_fao':
 SOUTH = {'South South', 'South East', 'South West', 'Aba', 'Lagos', 'Ibadan', 'Calabar'}
 # The major foods. Only these are tested and can be predicted for now. Others are added later.
 TESTED = ['rice', 'garri', 'beans', 'yam']
+# Foods predicted by the version that also sees the naira-to-dollar rate. Agreed on 16 December 2026:
+# the rate lets rice pass (it was never sure without it), but makes garri worse, so garri keeps the first version.
+RATE_FOODS = ['rice']
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -57,12 +62,18 @@ def load_calabar(path):
     return series
 
 
+def load_rates(path):
+    """Naira per US dollar, one row per month: month,naira_per_dollar (official rate, monthly average)."""
+    return {month(r['month']): float(r['naira_per_dollar']) for r in csv.DictReader(open(path, encoding='utf-8-sig'))}
+
+
 def change(p, a, b):
     return math.log(p[b] / p[a]) if a in p and b in p and p[a] > 0 and p[b] > 0 else None
 
 
-def features(p, t, food):
-    """What the network sees at the end of month t. model/predict.js computes exactly the same."""
+def features(p, t, food, rates=None):
+    """What the network sees at the end of month t. model/predict.ts computes exactly the same.
+    With rates, it also sees how the naira moved against the dollar over the last 1, 3, 6 and 12 months."""
     f = []
     for k in (1, 2, 3, 6, 12):  # how much the price moved over the last 1, 2, 3, 6 and 12 months
         x = change(p, t - k, t)
@@ -73,15 +84,19 @@ def features(p, t, food):
     following = (t + 1) % 12  # the time of year
     f += [math.sin(2 * math.pi * following / 12), math.cos(2 * math.pi * following / 12)]
     f += [1.0 if food == x else 0.0 for x in FOODS]  # which food
+    if rates is not None:
+        for k in (1, 3, 6, 12):
+            x = change(rates, t - k, t)
+            f += [0.0 if x is None else max(-1.0, min(1.0, x)), 0.0 if x is not None else 1.0]
     return f
 
 
-def samples(series):
+def samples(series, rates=None):
     X, y, info = [], [], []
     for (market, col, food), p in series.items():
         for t in sorted(p):
             if t + AHEAD in p and t - 1 in p:
-                X.append(features(p, t, food))
+                X.append(features(p, t, food, rates))
                 y.append(1 if p[t + AHEAD] / p[t] - 1 >= RISE else 0)
                 info.append((market, food, t))
     return np.array(X), np.array(y), info
@@ -131,21 +146,27 @@ def backtest(X, y, info):
     return record
 
 
-def feature_checks(series):
-    """A few real price histories and their features, so model/test.js can check predict.js computes the same."""
+def feature_checks(series, rates=None):
+    """A few real price histories and their features, so model/test.ts can check predict.ts computes the same."""
     out = []
     for (market, col, food), p in sorted(series.items())[:40:8]:
         t = max(p)
+        if rates is not None:  # end where the rates are known, so the rate inputs are tested too
+            t = max((m for m in p if m in rates and m - 1 in p), default=t)
         if t - 1 in p:
-            label = lambda m: f'{m // 12}-{m % 12 + 1:02d}'
-            out.append({'food': food, 'features': features(p, t, food),
-                        'history': [{'month': label(m), 'perKg': p[m]} for m in sorted(p) if m > t - 14]})
+            out.append({'food': food, 'features': features(p, t, food, rates),
+                        'history': [{'month': label(m), 'perKg': p[m]} for m in sorted(p) if t - 14 < m <= t]})
     return out
 
 
-def export(scaler, nets, record, X, sources, series):
+def label(m):  # a month number -> '2026-11'
+    return f'{m // 12}-{m % 12 + 1:02d}'
+
+
+def export(scaler, nets, record, X, sources, series, rate):
     def layers(n):
         return [{'weights': w.tolist(), 'bias': b.tolist()} for w, b in zip(n.coefs_, n.intercepts_)]
+    r_scaler, r_nets, Xr, rates = rate
     trusted = {f: r for f, r in record.items() if r['tries'] >= MIN_TRIES and r['right'] / r['tries'] >= TRUST}
     model = {
         'about': 'Cort price model. Made by model/train.py. Hidden layers use ReLU, the output a logistic. Average the networks.',
@@ -154,9 +175,19 @@ def export(scaler, nets, record, X, sources, series):
         'record': record, 'trusted': sorted(trusted),
         'scaler': {'mean': scaler.mean_.tolist(), 'scale': scaler.scale_.tolist()},
         'networks': [layers(n) for n in nets],
-        # A few inputs and the chance the network gave them, so model/test.js can check predict.js gives the same.
+        # A few inputs and the chance the network gave them, so model/test.ts can check predict.ts gives the same.
         'checks': [{'features': x.tolist(), 'chance': float(c)} for x, c in zip(X[:5], chance(scaler, nets, X[:5]))],
         'featureChecks': feature_checks(series),
+        # The second version, for RATE_FOODS. Same networks, plus 8 inputs from the naira-to-dollar rate.
+        # It predicts only when the rate for the price's last month is known.
+        'rate': {
+            'foods': RATE_FOODS,
+            'nairaPerDollar': {label(m): v for m, v in sorted(rates.items())},
+            'scaler': {'mean': r_scaler.mean_.tolist(), 'scale': r_scaler.scale_.tolist()},
+            'networks': [layers(n) for n in r_nets],
+            'checks': [{'features': x.tolist(), 'chance': float(c)} for x, c in zip(Xr[:5], chance(r_scaler, r_nets, Xr[:5]))],
+            'featureChecks': feature_checks(series, rates),
+        },
     }
     out = os.path.join(HERE, 'model.json')
     json.dump(model, open(out, 'w', encoding='utf-8'))
@@ -169,23 +200,33 @@ def main():
     ap.add_argument('--calabar', help="Calabar's own monthly prices, to fine-tune on")
     args = ap.parse_args()
     series = load_nigeria(os.path.join(HERE, 'data', 'nigeria-prices.csv'))
-    sources = ['World Bank Real-Time Food Prices, Nigeria, surveyed prices only']
-    recent = None
+    rates = load_rates(os.path.join(HERE, 'data', 'ngn-usd.csv'))
+    sources = ['World Bank Real-Time Food Prices, Nigeria, surveyed prices only',
+               f'World Bank Global Economic Monitor, naira per US dollar (official, monthly average), to {label(max(rates))}']
+    recent = recent_r = None
     if args.calabar:
         calabar = load_calabar(args.calabar)
         months = len({m for p in calabar.values() for m in p})
         if months >= CALABAR_MONTHS:
-            recent = samples(calabar)[:2]
+            recent, recent_r = samples(calabar)[:2], samples(calabar, rates)[:2]
             series.update(calabar)
             sources.append(f"Calabar's own prices, {months} months, also used to fine-tune")
         else:
             print(f'Calabar has {months} months of prices. Fine-tuning waits for {CALABAR_MONTHS}.')
     X, y, info = samples(series)
     print(f'Pre-training on {len(y)} examples from {len(series)} price series.')
-    print(f'Testing each year from 2019, using only earlier data. This takes a few minutes.')
+    print(f'Testing each year from 2019, using only earlier data, for both versions. This takes about 15 minutes.')
     record = backtest(X, y, info)
-    out, trusted = export(*train(X, y, recent), record, X, sources, series)
-    print(f"\n{'food':8}{'right when sure':>18}  trusted?")
+    Xr, yr, info_r = samples(series, rates)
+    record_r = backtest(Xr, yr, info_r)
+    print(f"\n{'food':8}{'without the rate':>18}{'with the rate':>16}")
+    for f in TESTED:
+        show = lambda r: f"{r['right']}/{r['tries']}" if r['tries'] else 'never sure'
+        print(f"{f:8}{show(record[f]):>18}{show(record_r[f]):>16}")
+    for f in RATE_FOODS:
+        record[f] = record_r[f]  # each food is judged by the version it uses
+    out, trusted = export(*train(X, y, recent), record, X, sources, series, (*train(Xr, yr, recent_r), Xr, rates))
+    print(f"\n{'food':8}{'right when sure':>18}  trusted?  (rice uses the rate version)")
     for f, r in record.items():
         rate = f"{r['right']}/{r['tries']} {r['right'] / r['tries']:.0%}" if r['tries'] else 'never sure'
         print(f"{f:8}{rate:>18}  {'YES' if f in trusted else 'no'}")

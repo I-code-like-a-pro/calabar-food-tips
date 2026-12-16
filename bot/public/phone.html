@@ -25,55 +25,5 @@ form button { padding: 9px 16px; }
   <form id="form"><input type="text" id="text" maxlength="1000" placeholder="Message" aria-label="Message" autocomplete="off"><button>Send</button></form>
 </div>
 <p class="said bad" id="said" role="status"></p>
-<script>
-const $ = id => document.getElementById(id);
-const safe = text => text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-const bold = text => safe(text).replace(/\*(.+?)\*/g, '<b>$1</b>');
-let phone = 1, shown = null;
-
-$('who').innerHTML = [1, 2, 3].map(n => `<button data-n="${n}">Phone ${n}</button>`).join('');
-$('quick').innerHTML = ['Hi', 'JOIN', 'TIP', 'YES', 'NO', '1', '2', 'STOP'].map(t => `<button type="button">${t}</button>`).join('');
-
-function show(messages) {
-  const html = messages.map(m => `<p class="${m.from_bot ? '' : 'mine'}">${bold(m.text)}</p>`).join('') || '<p>Press "Hi" to start.</p>';
-  if (html !== shown) {
-    $('list').innerHTML = shown = html;
-    $('list').scrollTop = $('list').scrollHeight;
-  }
-  document.querySelectorAll('#who button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === phone));
-}
-
-// With text: sends it. Without: just looks for new messages.
-async function refresh(text) {
-  const asked = phone, name = 'test-phone-' + asked;
-  try {
-    const response = text
-      ? await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: name, text }) })
-      : await fetch('/api/chat?phone=' + name);
-    if (response.status === 401) { location.href = '/login'; return; }
-    const answer = await response.json();
-    $('said').textContent = response.ok ? '' : answer.error;
-    if (response.ok && asked === phone) show(answer.messages);
-  } catch {
-    $('said').textContent = 'No connection to the server.';
-  }
-}
-
-$('who').onclick = event => {
-  if (!event.target.dataset.n) return;
-  phone = +event.target.dataset.n;
-  shown = null;
-  refresh();
-};
-$('quick').onclick = event => { if (event.target.tagName === 'BUTTON') refresh(event.target.textContent); };
-$('form').onsubmit = event => {
-  event.preventDefault();
-  const text = $('text').value.trim();
-  if (!text) return;
-  $('text').value = '';
-  refresh(text);
-};
-setInterval(() => { if (!document.hidden) refresh(); }, 1500);
-refresh();
-</script>
+<script type="module" src="/phone.js"></script>
 </body></html>
