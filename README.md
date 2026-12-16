@@ -18,18 +18,16 @@ Food prices in Cross River State rose about 16% in the year to October 2026 ([Na
 4. Families get it on WhatsApp, and reply YES or NO.
 5. The team page counts who it helped, and who bought something different because of it.
 
-**Sure, or swap.** Predictions come from a small neural network. It is pre-trained on 17,000 months of surveyed prices from 74 Nigerian markets (World Bank), and fine-tuned on Calabar's own prices once we have 24 months of them. It predicts whether a food will cost more 3 months from now. We start with the food it predicts best, and it predicts only when it was right at least 80% of the time before and is at least 80% sure now. Tested year by year on southern markets, using only data from before each year, it was right **68 of 74 times (91%) for garri** when sure. Rice is mostly imported, so its version of the model also sees how the naira moved against the US dollar: with it, rice was right **72 of 87 times (83%)**; without it, the model was almost never sure about rice. Rice needs the current month's exchange rate, so the backend fetches it from the Central Bank of Nigeria every 6 hours (see below). When there is nothing to predict, families get another tip: a swap, a cheaper market, a warning about a sharp rise, or "buy as normal".
+**Sure, or swap.** Predictions come from a small neural network. It learns from rice and garri only: it is pre-trained on 6,240 months of surveyed rice and garri prices from 71 Nigerian markets (World Bank), and fine-tuned on Calabar's own prices once we have 24 months of them. It predicts whether a food will cost more 3 months from now. Each food has its own bar: **90% for garri, 80% for rice**. The model predicts a food only when it was right at least that often before and is at least that sure now. Nine networks are averaged, so one unlucky start does not decide. Tested year by year on southern markets, using only data from before each year, it was right **28 of 31 times (90%) for garri** when at least 90% sure. Rice is mostly imported, so its version of the model also sees how the naira moved against the US dollar: with it, rice was right **49 of 57 times (86%)** when at least 80% sure; without it, the model was almost never sure about rice. Rice needs the current month's exchange rate, so the backend fetches it from the Central Bank of Nigeria every 6 hours (see below). When there is nothing to predict, families get another tip: a swap, a cheaper market, a warning about a sharp rise, or "buy as normal".
 
-**Why only garri and rice get predictions.** A wrong prediction can make a struggling family spend money they did not need to spend, so the model predicts a food only when it has proved itself on that food: right at least 80% of the time before. Of the major foods we tested, only garri and rice passed.
+**Why only garri and rice get predictions.** A wrong prediction can make a struggling family spend money they did not need to spend, so the model predicts a food only when it has proved itself on that food. It learns and predicts rice and garri only. We tried to get both to 90% (five separate approaches, all tested fairly): garri got there, rice did not, so rice keeps an 80% bar.
 
-| Food | Right when the model was sure | Predicted? |
-|---|---|---|
-| Garri | 68 of 74 (91%) | Yes. It does best, so we start with it |
-| Rice | 72 of 87 (83%) | Yes. It uses the naira-to-dollar rate, which the backend fetches |
-| Beans | 55% | No. The price data is noisy and comes only from markets in the north-east |
-| Yam | 3 of 3 | No. Too few tries to trust |
+| Food | Bar | Right when the model was that sure | Predicted? |
+|---|---|---|---|
+| Garri | 90% | 28 of 31 (90%) | Yes |
+| Rice | 80% | 49 of 57 (86%) | Yes. It uses the naira-to-dollar rate, which the backend fetches |
 
-The other foods still get the simple tips each week (a cheaper market, or a warning that the price jumped), because those compare this week's prices and do not guess the future. Beans, yam and other foods will get predictions once we have enough good price data, such as Calabar's own market prices, for them to pass 80% too.
+The other foods still get the simple tips each week (a cheaper market, or a warning that the price jumped), because those compare this week's prices and do not guess the future. Rice's record leans on 2023, the year the naira was devalued: rice rose in 56 of 60 test cases that year, so almost any "it will rise" was right. Without 2023, rice is closer to 75%. Its bar goes to 90% once it earns it.
 
 **The exchange rate for rice.** Every 6 hours the backend asks the Central Bank of Nigeria for its official dollar rate (the NFEM market's weighted average for each working day) and keeps every day in `data/ngn-usd-daily.json`, so the history keeps growing. The model uses each month's average. We checked the CBN's averages against the World Bank figures the model was trained on: for every month from December 2024 to August 2026 they are within 0.25% of each other. The bot plays no part: its only job is sending and receiving WhatsApp messages. If the CBN cannot be reached, the backend keeps the rates it already has and the team page says so. The team page shows the latest rate under the tip. To fetch it by hand: `npm run rates`.
 
@@ -44,7 +42,7 @@ The other foods still get the simple tips each week (a cheaper market, or a warn
 | **Backend**: families, prices, tips and the team page | built separately | Backend developer |
 | **Stand-in backend**: a temporary backend, so the bot works before the real one is ready | `stand-in-backend/` | Deleted once the real backend is ready |
 
-The bot keeps nothing about families. It asks the backend through six calls, and the backend sends tips through the bot. [BACKEND-CONTRACT.md](BACKEND-CONTRACT.md) describes every call, and how the backend uses the model.
+The bot keeps nothing about families. It asks the backend through six calls, and the backend sends tips through the bot. [BACKEND-CONTRACT.md](BACKEND-CONTRACT.md) describes every call, and how the backend uses the model. **Building the backend?** Start with [stand-in-backend/README.md](stand-in-backend/README.md): what to build, which files matter, and how to run and test it.
 
 ## Run it
 
@@ -84,7 +82,7 @@ To connect real WhatsApp, follow [WIRING.md](WIRING.md). The simplest way is Bai
 | **Model** | |
 | `model/train.py` | Pre-trains and fine-tunes the neural network, tests it year by year, and saves it to `model/model.json` |
 | `model/predict.ts` | Runs the saved network in TypeScript, so the bot and backend need no Python |
-| `model/data/nigeria-prices.csv` | The training data: World Bank surveyed prices for 74 Nigerian markets |
+| `model/data/nigeria-prices.csv` | The training data: World Bank surveyed prices for 74 Nigerian markets (the model uses their rice and garri) |
 | `model/rules.ts` | Turns this week's prices into one tip: the model's prediction when it is sure, otherwise a swap or another tip. Every threshold in one place. The tip page runs it in the browser too |
 | `model/data/ngn-usd.csv` | Naira per US dollar by month (World Bank), which rice's version of the model was trained on |
 | `model/rates.ts` | Fetches the naira-to-dollar rate from the Central Bank of Nigeria every 6 hours and keeps every day, for rice's predictions |
@@ -140,7 +138,8 @@ The sprint began on Monday 14 December 2026 at 4:00 PM.
 - "Usual" prices come from a World Bank average for the South South region, not from Calabar itself.
 - Early in a month, rice's prediction uses that month's exchange rate so far (a few days), not the full month's average the model learned from. The CBN shows only about the last two years, so the backend's own saved file is the long history.
 - Beans, yam and onions have no Calabar price history yet. The model's test is on other Nigerian markets, mostly the South South, South East and South West, not Calabar itself.
-- The model is sure about garri mostly from November to March. In other months it often says nothing, and families get a swap instead.
+- The model is sure about garri mostly from November to March. With the 90% bar it predicts garri less often (31 times in the test, against 74 at 80%). In other weeks families get a swap or another tip instead.
+- Rice's 86% leans on the 2023 devaluation year (see above).
 
 ## Next
 

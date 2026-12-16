@@ -106,7 +106,7 @@ export function DemoForm() {
             )}
           />
           <p className="consent m-0">We'll send you a WhatsApp message about Cort. Reply STOP at any time and we delete your number.</p>
-          <Button type="submit" size="lg" className="h-14 w-full text-lg font-extrabold" disabled={form.formState.isSubmitting}>
+          <Button type="submit" size="lg" className="h-14 w-full text-lg font-extrabold uppercase tracking-wide" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? 'Sending…' : 'Book my demo'}
           </Button>
           <p role="status" aria-live="polite" className={sendError ? 'form-status is-error m-0' : 'sr-only'}>{sendError}</p>

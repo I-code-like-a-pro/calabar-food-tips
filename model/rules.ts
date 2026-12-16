@@ -1,7 +1,7 @@
 // Turns this week's prices into one tip. Change the numbers here, nowhere else.
 // Predictions come from the trained neural network in model.json (see train.py and predict.ts), not from a rule.
-// It predicts only for foods it is trusted for, and only when it is sure enough now. Both bars are in model.json
-// (trust and sure, 80% each today).
+// It predicts only for foods it is trusted for, and only when it is sure enough now. Each food's bar is in
+// model.json (bars): garri 90%, rice 80%. The model must be that sure now, and was right that often before.
 // Runs in Node (the backend) and in the browser (the tip page), which loads it as a module.
 import trained from './model.json' with { type: 'json' };
 import { predictRise, type Model, type MonthPrice, type Prediction } from './predict.ts';
@@ -51,8 +51,8 @@ export function decideTip(foods: FoodPrices[], markets: string[], s: Settings = 
     : !guess ? 'Needs at least two months of prices to predict.'
     : sure ? `The model is ${pc(guess.chance)} sure ${guess.food.toLowerCase()} will cost more in ${months(guess.months)}. It was right ${pc(guess.rate)} of the time before.`
     : guess.needsRate ? `Needs this month's naira-to-dollar rate to predict ${guess.food.toLowerCase()}.`
-    : guess.trusted ? `Nothing the model is sure about. Best: ${guess.food.toLowerCase()}, ${pc(guess.chance)} sure. We need ${pc(s.model.sure)}.`
-    : `The model has not earned trust for these foods yet. It needs ${pc(s.model.trust)} right before.` });
+    : guess.trusted ? `Nothing the model is sure about. Best: ${guess.food.toLowerCase()}, ${pc(guess.chance)} sure. We need ${pc(guess.needs.sure)}.`
+    : `The model has not earned trust for these foods yet. ${guess.food} needs ${pc(guess.needs.trust)} right before.` });
 
   let swap: { save: number; ratio: number } | null = null;
   if (rice?.avg && garri?.avg) {

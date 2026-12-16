@@ -3,14 +3,14 @@
 Run:  python model/train.py
       python model/train.py --calabar model/data/calabar-prices.csv   (also fine-tune on Calabar's own prices)
 
-1. Pre-train on every surveyed month from every Nigerian market in model/data/nigeria-prices.csv
-   (World Bank Real-Time Food Prices): rice, garri, beans, maize, yam, millet, onions and sorghum.
+1. Pre-train on every surveyed month of rice and garri from every Nigerian market in model/data/nigeria-prices.csv
+   (World Bank Real-Time Food Prices). Only rice and garri: no other food is learned or predicted.
    Two versions are trained. The second also sees how the naira moved against the US dollar
    (model/data/ngn-usd.csv), and is used for the foods in RATE_FOODS: rice, which is mostly imported.
 2. Fine-tune on recent prices: Calabar's own monthly prices once the team has collected at least 24 months.
 3. Test it fairly: for each year from 2019, train only on what was known before that year, then predict that year.
-   A food is trusted only if, when the model was at least 80% sure, it was right at least 80% of the time
-   over at least 10 predictions. Every other food gets a swap or another tip instead.
+   Each food has its own bar (BARS): garri 90%, rice 80%. A food is trusted only if, when the model was at least
+   that sure, it was right at least that often over at least 10 predictions. Otherwise it gets a swap or another tip.
 4. Save the trained network to model/model.json. model/predict.ts runs it in the bot and the backend, with no Python.
 """
 import argparse, csv, json, math, os, sys, warnings
@@ -20,19 +20,21 @@ from sklearn.neural_network import MLPClassifier
 from sklearn.preprocessing import StandardScaler
 
 AHEAD = 3          # months ahead
-SURE = 0.80        # the model must be at least this sure before it predicts
-TRUST = 0.80       # and was right at least this often before
+SURE = 0.80        # the default bar: at least this sure now
+TRUST = 0.80       # and right at least this often before
+# Each food's own bar, used for both. Agreed on 16 December 2026: 90% for garri; rice stays at 80%,
+# because it did not reach 90% in a fair test.
+BARS = {'garri': 0.90, 'rice': 0.80}
 MIN_TRIES = 10     # over at least this many predictions
 RISE = 0.01        # a rise under 1% counts as no rise
-SEEDS = 3          # three networks, averaged, so one unlucky start does not decide
+SEEDS = 9          # nine networks, averaged, so one unlucky start does not decide (9 tested better than 3)
 CALABAR_MONTHS = 24
-FOODS = ['rice', 'garri', 'beans', 'maize', 'yam', 'millet', 'onions', 'sorghum']
-COLUMNS = {'gari_fao': 'garri', 'rice_fao': 'rice', 'rice': 'rice', 'maize_fao': 'maize', 'beans': 'beans',
-           'yam': 'yam', 'millet': 'millet', 'onions': 'onions', 'sorghum_fao': 'sorghum'}
+# The model learns and predicts rice and garri only.
+FOODS = ['rice', 'garri']
+COLUMNS = {'gari_fao': 'garri', 'rice_fao': 'rice', 'rice': 'rice'}
 # Markets closest to Calabar. Each food is tested here when they have it, otherwise everywhere.
 SOUTH = {'South South', 'South East', 'South West', 'Aba', 'Lagos', 'Ibadan', 'Calabar'}
-# The major foods. Only these are tested and can be predicted for now. Others are added later.
-TESTED = ['rice', 'garri', 'beans', 'yam']
+TESTED = FOODS
 # Foods predicted by the version that also sees the naira-to-dollar rate. Agreed on 16 December 2026:
 # the rate lets rice pass (it was never sure without it), but makes garri worse, so garri keeps the first version.
 RATE_FOODS = ['rice']
@@ -139,8 +141,8 @@ def backtest(X, y, info):
             continue
         print(f'  testing {year}...', file=sys.stderr)
         p = chance(*train(X[known], y[known]), X[test])
-        for sure, f, ok in zip(p >= SURE, food[test], y[test]):
-            if sure:
+        for c, f, ok in zip(p, food[test], y[test]):
+            if c >= BARS.get(f, SURE):
                 record[f]['tries'] += 1
                 record[f]['right'] += int(ok)
     return record
@@ -167,11 +169,11 @@ def export(scaler, nets, record, X, sources, series, rate):
     def layers(n):
         return [{'weights': w.tolist(), 'bias': b.tolist()} for w, b in zip(n.coefs_, n.intercepts_)]
     r_scaler, r_nets, Xr, rates = rate
-    trusted = {f: r for f, r in record.items() if r['tries'] >= MIN_TRIES and r['right'] / r['tries'] >= TRUST}
+    trusted = {f: r for f, r in record.items() if r['tries'] >= MIN_TRIES and r['right'] / r['tries'] >= BARS.get(f, TRUST)}
     model = {
         'about': 'Cort price model. Made by model/train.py. Hidden layers use ReLU, the output a logistic. Average the networks.',
         'trained': date.today().isoformat(), 'sources': sources,
-        'monthsAhead': AHEAD, 'sure': SURE, 'trust': TRUST, 'minTries': MIN_TRIES, 'foods': FOODS,
+        'monthsAhead': AHEAD, 'sure': SURE, 'trust': TRUST, 'bars': BARS, 'minTries': MIN_TRIES, 'foods': FOODS,
         'record': record, 'trusted': sorted(trusted),
         'scaler': {'mean': scaler.mean_.tolist(), 'scale': scaler.scale_.tolist()},
         'networks': [layers(n) for n in nets],
@@ -230,7 +232,8 @@ def main():
     for f, r in record.items():
         rate = f"{r['right']}/{r['tries']} {r['right'] / r['tries']:.0%}" if r['tries'] else 'never sure'
         print(f"{f:8}{rate:>18}  {'YES' if f in trusted else 'no'}")
-    print(f'\nSaved {os.path.relpath(out)}. Predicts {AHEAD} months ahead, only when at least {SURE:.0%} sure.')
+    bars = ', '.join(f'{f} {b:.0%}' for f, b in BARS.items())
+    print(f'\nSaved {os.path.relpath(out)}. Predicts {AHEAD} months ahead. Bars (sure now, and right before): {bars}.')
 
 
 if __name__ == '__main__':

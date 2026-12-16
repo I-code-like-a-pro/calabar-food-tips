@@ -8,7 +8,7 @@ A free WhatsApp message, once a week, that tells a Calabar family **what to buy,
 
 We are not building a price list or an app to download.
 
-**Read this first:** we planned to lead with price *prediction*. We tested it on past prices for the South South region, which includes Calabar, and it did not work well enough (see "What the data showed"). So **we predict only when we can trust the prediction, and give a swap when we can't**, instead of a confident wrong answer. The project lead clarified this on 14 December 2026. **Update, 15 December 2026:** predictions now come from a small neural network, pre-trained on 74 Nigerian markets and fine-tuned on recent prices. The bar is 80%, and we start with the one food the model predicts best. Garri clears it: when the model was sure, garri cost more 3 months later 91% of the time (68 of 74). Rice, beans and other foods get a swap or another tip. **Update, 16 December 2026:** rice's version of the model also sees the naira-to-dollar exchange rate, and rice now clears the bar too: right 72 of 87 times (83%). It predicts rice only when it has the current month's rate, which the backend fetches from the Central Bank of Nigeria every 6 hours. The bot only sends and receives WhatsApp messages.
+**Read this first:** we planned to lead with price *prediction*. We tested it on past prices for the South South region, which includes Calabar, and it did not work well enough (see "What the data showed"). So **we predict only when we can trust the prediction, and give a swap when we can't**, instead of a confident wrong answer. The project lead clarified this on 14 December 2026. **Update, 15 December 2026:** predictions now come from a small neural network, pre-trained on 74 Nigerian markets and fine-tuned on recent prices. The bar is 80%, and we start with the one food the model predicts best. Garri clears it: when the model was sure, garri cost more 3 months later 91% of the time (68 of 74). Rice, beans and other foods get a swap or another tip. **Update, 16 December 2026:** rice's version of the model also sees the naira-to-dollar exchange rate, and rice now clears the bar too: right 72 of 87 times (83%). It predicts rice only when it has the current month's rate, which the backend fetches from the Central Bank of Nigeria every 6 hours. The bot only sends and receives WhatsApp messages. **Update, later on 16 December 2026:** the model now learns from rice and garri only, averages nine networks, and each food has its own bar: **garri 90%** (right 28 of 31 times when at least 90% sure), **rice 80%** (49 of 57, 86%). Rice did not reach 90% in any fair test, and its record leans on the 2023 devaluation year.
 
 ## The problem
 
@@ -21,7 +21,7 @@ We are not building a price list or an app to download.
 |---|---|
 | User | Squeezed Calabar households with a little room to change what they buy |
 | Price | Free for families. No paid partners |
-| Promise | Advice on what to do this week. A prediction from our price model only when it has been right at least 80% of the time before. Otherwise a swap |
+| Promise | Advice on what to do this week. A prediction from our price model only for garri (90% bar) and rice (80% bar). Otherwise a swap |
 | Channel | One short WhatsApp message a week |
 | Foods | Beans, garri, rice, yam, onions |
 | Fresh prices | Collected in Calabar. **Our contact is in Lagos, so we need a collector here** |
@@ -71,7 +71,7 @@ The percentages are starting points, not tested values. Keep them in one setting
 | **Swap** (main) | The price ratio of two staples is at least 15% above its usual level | "Rice is unusually expensive next to garri this week. Swapping 1 kg saves about ₦X." |
 | **Cheaper market** (strongest at the start) | The same food is at least 10% cheaper at the other market | "Garri is ₦X less per kg at market B." Mention transport cost |
 | **Sharp rise** | A food rose at least 10% since last week | "Onions jumped this week. Buy only what you need." Don't claim the price will fall |
-| **Prediction** (checked first) | The price model is at least 80% sure, and it was right at least 80% of the time over 10 or more past tries for that food. Today garri and rice pass, 3 months ahead (rice only with this month's exchange rate). If not, use the swap rule | "Garri will likely cost more in 3 months. If you need it, buy it now. This is a prediction from our price model. It was right 9 times in 10 before, so it can be wrong." |
+| **Prediction** (checked first) | The price model is at least as sure as the food's bar (garri 90%, rice 80%), and it was right at least that often over 10 or more past tries for that food. Today garri and rice pass, 3 months ahead (rice only with this month's exchange rate). If not, use the swap rule | "Garri will likely cost more in 3 months. If you need it, buy it now. This is a prediction from our price model. It was right 9 times in 10 before, so it can be wrong." |
 | **Silence** | Nothing above applies | "No big changes this week. Buy as normal." |
 
 - Send one main tip per message.
@@ -131,7 +131,7 @@ https://microdata.worldbank.org/api/tables/data/fcv/wld_2021_rtfp_v02_m?ISO3=NGA
 ## What to tell the judges
 
 - **"Doesn't this exist?"** [Pricesense](https://nairametrics.com/2024/10/03/bank-of-industry-launches-mobile-app-to-check-food-prices-in-different-states) shows prices and [Coldtivate](https://engrxiv.org/preprint/view/3341) forecasts for farmers. We tell a family what to do this week. (We haven't done a full search for rivals.)
-- **"Does the prediction work?"** For garri, yes: tested year by year on data it had never seen, the model was right 91% of the time when sure, and our bar is 80%. Rice reached 83% once the model also saw the naira-to-dollar rate. Beans did not reach 80%, so it gets a swap instead of a confident wrong answer. See `model/train.py`.
+- **"Does the prediction work?"** For garri, yes: tested year by year on data it had never seen, the model was right 90% of the time when at least 90% sure (28 of 31). Rice was right 86% of the time (49 of 57) with an 80% bar, once the model also saw the naira-to-dollar rate. We say plainly that rice's record leans on the 2023 devaluation year. Other foods get a swap instead of a confident wrong answer. See `model/train.py`.
 - **"Do families save money?"** The test is too small to prove that. It shows whether they understand and act on the tips.
 - **"How does it keep running?"** Free for families, cheap to run, and could be funded by an NGO or government food programme.
 

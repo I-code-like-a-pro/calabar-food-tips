@@ -17,6 +17,9 @@ export interface Version {
 /** model.json, made by train.py. */
 export interface Model extends Version {
   monthsAhead: number; sure: number; trust: number; minTries: number; foods: string[]; trusted: string[];
+  /** Each food's own bar, e.g. { garri: 0.9, rice: 0.8 }: at least this sure now, and right at least this often before.
+   *  A food without one uses sure and trust. */
+  bars?: Record<string, number>;
   record: Record<string, { right: number; tries: number }>;
   featureChecks: { food: string; features: number[]; history: MonthPrice[] }[];
   /** The version that also sees the naira-to-dollar rate, used for rate.foods (rice). */
@@ -31,6 +34,8 @@ export interface Model extends Version {
 export interface Prediction {
   food: string; chance: number; months: number; rate: number;
   record: { right: number; tries: number }; trusted: boolean; sure: boolean;
+  /** This food's bar: how sure the model must be now, and how often it must have been right before. */
+  needs: { sure: number; trust: number };
   /** True when rice could not be predicted because this month's naira-to-dollar rate is missing. */
   needsRate?: boolean;
 }
@@ -108,10 +113,11 @@ export function predictRise(history: MonthPrice[] | undefined, food: string, mod
   if (!f) return null;
   const record = model.record[key] || { right: 0, tries: 0 };
   const rate = record.tries ? record.right / record.tries : 0;
-  const trusted = record.tries >= model.minTries && rate >= model.trust;
-  const result = { food, months: model.monthsAhead, rate, record, trusted };
+  const bar = model.bars?.[key], needs = { sure: bar ?? model.sure, trust: bar ?? model.trust };
+  const trusted = record.tries >= model.minTries && rate >= needs.trust;
+  const result = { food, months: model.monthsAhead, rate, record, trusted, needs };
   if (rates && !byMonth(Object.entries(rates)).has(Math.max(...pricesOf(history).keys())))
     return { ...result, chance: 0, sure: false, needsRate: true }; // rather than guess without this month's rate
   const chance = chanceFromFeatures(f, version || model);
-  return { ...result, chance, sure: trusted && chance >= model.sure };
+  return { ...result, chance, sure: trusted && chance >= needs.sure };
 }

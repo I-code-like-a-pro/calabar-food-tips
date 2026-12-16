@@ -22,7 +22,8 @@ assert.match(fullMessage({ message: 'x' }, '14 December 2026', true), /example p
 // Predictions come from the trained neural network. A tiny stand-in network lets each case be tested exactly:
 // with no hidden signal, its chance is the logistic of `bias`. bias 2 means 88% sure, bias 0 means 50%.
 const real = SETTINGS.model!;
-const fake = (bias: number, record: Model['record'] = { garri: { right: 12, tries: 14 } }): Model => ({ ...real, record,
+// It uses the general 80% bar unless a test gives it each food's own bar.
+const fake = (bias: number, record: Model['record'] = { garri: { right: 12, tries: 14 } }, bars: Model['bars'] = {}): Model => ({ ...real, record, bars,
   scaler: { mean: real.scaler.mean.map(() => 0), scale: real.scaler.scale.map(() => 1) },
   networks: [[{ weights: real.scaler.mean.map(() => [0]), bias: [0] }, { weights: [[0]], bias: [bias] }]] });
 const months = (list: [string, number][]): MonthPrice[] => list.map(([month, perKg]) => ({ month, perKg }));
@@ -39,6 +40,15 @@ t = decideTip(week(months([['2026-12', 960]])), M, using(fake(2))); assert.equal
 t = decideTip(week(months([['2026-10', 900], ['2026-12', 960]])), M, using(fake(2))); assert.equal(t.kind, 'swap', 'last month missing');
 t = decideTip(week(garriHistory), M, using(null)); assert.equal(t.kind, 'swap'); assert.match(t.checks[0].text, /No price model/);
 t = decideTip([{ ...food('Plantain', 900, 1), history: garriHistory }], M, using(fake(2, { plantain: { right: 10, tries: 10 } }))); assert.notEqual(t.kind, 'predict', 'a food the model never learned');
+// Each food's own bar: garri needs 90% (agreed 16 December 2026), rice 80%.
+const garri90 = (bias: number, record = { garri: { right: 19, tries: 20 } }) => fake(bias, record, { garri: 0.9, rice: 0.8 });
+t = decideTip(week(garriHistory), M, using(garri90(2))); assert.equal(t.kind, 'swap', 'garri 88% sure is under its 90% bar'); assert.match(t.checks[0].text, /88% sure. We need 90%/);
+t = decideTip(week(garriHistory), M, using(garri90(2.5))); assert.equal(t.kind, 'predict', 'garri 92% sure, right 95% before');
+t = decideTip(week(garriHistory), M, using(garri90(2.5, { garri: { right: 17, tries: 20 } }))); assert.equal(t.kind, 'swap', 'right 85% before is not enough for garri');
+assert.match(t.checks[0].text, /Garri needs 90% right before/);
+t = decideTip(week(garriHistory), M, using(garri90(2.5, { garri: { right: 18, tries: 20 } }))); assert.equal(t.kind, 'predict', 'exactly 90% before is enough for garri');
+assert.deepEqual(real.bars, { garri: 0.9, rice: 0.8 }, 'the trained model carries the agreed bars');
+assert.deepEqual(real.foods, ['rice', 'garri'], 'the model learns rice and garri only');
 
 // The real trained model: TypeScript gives the same answers as Python did when it was trained.
 for (const c of real.checks) assert.ok(Math.abs(predict.chanceFromFeatures(c.features, real) - c.chance) < 1e-9, 'predict.ts matches train.py');

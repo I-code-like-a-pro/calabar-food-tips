@@ -1,6 +1,7 @@
-/* Cort's "Book a demo" page. Black and white only: every shadcn colour below is
-   pure black or pure white. The site's own style.css (nav, footer, cards) sits
-   in the "cort" layer, above Tailwind's reset and below its utilities. */
+/* Cort's "Book a demo" page. Blue, black and white only: every shadcn colour below is
+   navy #0b2545, blue #1565c0, black or white, as in website/style.css. The site's own
+   style.css (nav, footer, panels) sits in the "cort" layer, above Tailwind's reset and
+   below its utilities. */
 @layer theme, base, cort, components, utilities;
 @import "tailwindcss";
 @import "../../website/style.css" layer(cort);
@@ -12,17 +13,17 @@
 }
 
 :root {
-  --radius: 0.75rem;
+  --radius: 0.5rem;
   --background: #fff;
   --foreground: #000;
-  --primary: #000;
+  --primary: #1565c0;
   --primary-foreground: #fff;
-  --border: #000;
-  --input: #000;
-  --ring: #000;
-  --destructive: #000;
+  --border: #0b2545;
+  --input: #0b2545;
+  --ring: #1565c0;
+  --destructive: #000; /* errors: black, bold, a "!" and a thick dashed border, so not colour alone */
   --muted-foreground: #000;
-  --accent: #000;
+  --accent: #0b2545;
   --accent-foreground: #fff;
 }
 

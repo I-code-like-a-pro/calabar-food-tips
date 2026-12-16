@@ -95,7 +95,7 @@ fullMessage(tip, '16 December 2026', false); // the whole WhatsApp message. true
 
 - Foods: Rice, Garri, Beans, Yam, Onions.
 - **Keep every month's prices.** The model reads up to 13 months of history per food. Average all of a month's prices per kg for that food.
-- The model predicts only for foods it is trusted for (`model.json` → `trusted`), and only when it is at least 80% sure.
+- The model learns and predicts rice and garri only. It predicts only for foods it is trusted for (`model.json` → `trusted`), and only when it is as sure as that food's bar (`model.json` → `bars`: garri 90%, rice 80%). `rules.ts` handles this for you.
 - **Rice also needs the naira-to-dollar rate.** Rice is mostly imported, so its version of the model also sees how the naira moved against the US dollar. `model.json` holds the monthly rates it was trained with, which run a few months behind. `model/rates.ts` fetches the newer ones for you from the Central Bank of Nigeria, keeps every day in a file, and gives each month's average:
   ```js
   import { SETTINGS } from './model/rules.ts';
