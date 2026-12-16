@@ -96,11 +96,15 @@ fullMessage(tip, '16 December 2026', false); // the whole WhatsApp message. true
 - Foods: Rice, Garri, Beans, Yam, Onions.
 - **Keep every month's prices.** The model reads up to 13 months of history per food. Average all of a month's prices per kg for that food.
 - The model predicts only for foods it is trusted for (`model.json` → `trusted`), and only when it is at least 80% sure.
-- **Rice also needs the naira-to-dollar rate.** Rice is mostly imported, so its version of the model also sees how the naira moved against the US dollar. `model.json` holds the monthly rates it was trained with, which run a few months behind. Keep a table of the official rate (the monthly average of the Central Bank of Nigeria's rate) and pass the newer months as `rates`:
+- **Rice also needs the naira-to-dollar rate.** Rice is mostly imported, so its version of the model also sees how the naira moved against the US dollar. `model.json` holds the monthly rates it was trained with, which run a few months behind. `model/rates.ts` fetches the newer ones for you from the Central Bank of Nigeria, keeps every day in a file, and gives each month's average:
   ```js
   import { SETTINGS } from './model/rules.ts';
-  decideTip(foods, markets, { ...SETTINGS, rates: { '2026-09': 1349.8, '2026-10': 1361.2, '2026-11': 1372.5, '2026-12': 1380.0 } });
+  import { RateBook } from './model/rates.ts';
+  const rates = new RateBook('data/ngn-usd-daily.json');
+  rates.start(); // checks now, then every 6 hours; a failed check keeps the rates it has
+  decideTip(foods, markets, { ...SETTINGS, rates: rates.months() });
   ```
+  `rates.status()` gives the newest month, its rate, the newest day, and any problem, for the team page. The stand-in does exactly this.
   Without this month's rate, rice gets no prediction (the check says so) and the other tips carry on as normal. The other foods don't use the rate.
 - Once Calabar has 24 months of its own prices, export them as `month,food,price_per_kg` and run `python model/train.py --calabar that-file.csv` to fine-tune the model on them. The bot team can do this.
 - **A person must read and approve every tip before it goes out.** Send exactly the text they approved.

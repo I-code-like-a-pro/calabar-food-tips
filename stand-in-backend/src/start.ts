@@ -11,6 +11,7 @@ import { openDb, type Db } from './db.ts';
 import { createStandIn } from './standin.ts';
 import * as tips from './tips.ts';
 import * as bookings from './bookings.ts';
+import { RateBook } from '../../model/rates.ts';
 
 const PUBLIC = path.join(import.meta.dirname, '..', 'public');
 const ANSWERS: readonly Answer[] = ['yes', 'no', 'changed', 'not-changed'];
@@ -39,9 +40,9 @@ export function contractRoutes(backend: Backend): Record<string, Route> {
   };
 }
 
-export function teamRoutes(config: Config, db: Db, whatsapp: WhatsApp): Record<string, Route> {
+export function teamRoutes(config: Config, db: Db, whatsapp: WhatsApp, rates: RateBook = new RateBook()): Record<string, Route> {
   const state = (example: boolean) => ({
-    mode: config.mode, examplesAllowed: config.examplesAllowed, foods: tips.FOODS, example,
+    mode: config.mode, examplesAllowed: config.examplesAllowed, foods: tips.FOODS, example, rate: rates.status(),
     ...tips.weekView(db, example), ...tips.results(db, example)
   });
   return {
@@ -69,8 +70,10 @@ export function teamRoutes(config: Config, db: Db, whatsapp: WhatsApp): Record<s
   };
 }
 
-export function start(config: Config, whatsapp: WhatsApp, db: Db = openDb(config.dataDir, config.mode)) {
+// rates: the CBN exchange rates for rice's predictions. main.ts passes one that it keeps up to date; tests pass none.
+export function start(config: Config, whatsapp: WhatsApp, db: Db = openDb(config.dataDir, config.mode), rates: RateBook = new RateBook()) {
   const backend = createStandIn(db);
+  tips.useRates(() => rates.months());
   const extra: Extra = {
     files: {
       '/': path.join(PUBLIC, 'team.html'),
@@ -79,7 +82,7 @@ export function start(config: Config, whatsapp: WhatsApp, db: Db = openDb(config
       '/tip-page': path.join(import.meta.dirname, '..', '..', 'tip-page', 'index.html'),
       '/tip-page.js': path.join(import.meta.dirname, '..', '..', 'tip-page', 'tip.ts'),
     },
-    api: teamRoutes(config, db, whatsapp),
+    api: teamRoutes(config, db, whatsapp, rates),
     keyApi: { key: config.backendKey, routes: contractRoutes(backend) },
     // The website's "Book a demo" form. Anyone can send it, so the server limits how often.
     publicApi: { 'POST /api/book-demo': ({ body }) => bookings.book(db, body) },

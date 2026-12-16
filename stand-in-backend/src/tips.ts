@@ -26,6 +26,12 @@ export const weeksBefore = (week: string, count: number) => new Date(Date.parse(
 const longDate = (now: Date) => new Date(now).toLocaleDateString('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'long', year: 'numeric' });
 const isFood = (value: unknown): value is Food => FOODS.includes(value as Food);
 
+// The naira-to-dollar rate by month, which rice's predictions need. start.ts points this at the CBN rates.
+let rateMonths: () => Record<string, number> = () => ({});
+export function useRates(months: () => Record<string, number>): void {
+  rateMonths = months;
+}
+
 function pricesFor(db: Db, week: string, example: boolean): PriceRow[] {
   return many<PriceRow>(db, 'SELECT slot, market, food, price, kg FROM prices WHERE week = ? AND example = ?', week, +example);
 }
@@ -130,7 +136,7 @@ export function weekView(db: Db, example: boolean, now: Date = new Date()): Week
     const markets = [0, 1].map(slot => rows.find(r => r.slot === slot)?.market || 'Other market');
     const at = (food: Food, slot: number) => rows.find(r => r.food === food && r.slot === slot) || {};
     const months = history(db, week, example);
-    const decided = rules.decideTip(FOODS.map(name => ({ name, a: at(name, 0), b: at(name, 1), last: lastWeek[name], month: lastMonth[name], history: months[name] })), markets);
+    const decided = rules.decideTip(FOODS.map(name => ({ name, a: at(name, 0), b: at(name, 1), last: lastWeek[name], month: lastMonth[name], history: months[name] })), markets, { ...rules.SETTINGS, rates: rateMonths() });
     tip = {
       kind: decided.kind, checks: decided.checks, why: decided.why,
       message: sent ? sent.message : rules.fullMessage(decided, longDate(now), example),

@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning bot/src/main.ts",
     "test": "node --disable-warning=ExperimentalWarning model/test.ts && node --disable-warning=ExperimentalWarning --test bot/test/bot.test.ts stand-in-backend/test/stand-in.test.ts",
+    "rates": "node --disable-warning=ExperimentalWarning model/rates.ts",
     "typecheck": "tsc && tsc -p tsconfig.browser.json",
     "build:website": "npm --prefix website-demo run build"
   },

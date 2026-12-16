@@ -2,9 +2,10 @@
 // Types come straight from the stand-in backend, so the page and the server cannot drift apart.
 import type { WeekView, TipResult, SendResult } from '../src/tips.ts';
 import type { list as listBookings } from '../src/bookings.ts';
+import type { RateStatus } from '../../model/rates.ts';
 
 interface State extends WeekView {
-  mode: 'test' | 'live'; examplesAllowed: boolean; foods: string[]; example: boolean;
+  mode: 'test' | 'live'; examplesAllowed: boolean; foods: string[]; example: boolean; rate: RateStatus;
   families: { name: string; joined: string; active: boolean }[];
   tips: TipResult[];
   result?: SendResult;
@@ -74,6 +75,14 @@ function showUnits(s: State): void {
   }
 }
 
+// Rice's predictions need the month's naira-to-dollar rate, so the team can see how fresh it is.
+function rateLine(r: RateStatus): string {
+  const rate = r.month && r.nairaPerDollar
+    ? `Exchange rate for rice: ${naira(r.nairaPerDollar)} per dollar in ${longDate(r.month + '-01').replace(/^\d+ /, '')}, from the Central Bank of Nigeria, up to ${longDate(r.lastDay!)}.`
+    : 'Exchange rate for rice: none yet, so rice cannot be predicted.';
+  return r.problem ? `${rate} ${r.problem}` : rate;
+}
+
 function showTip(s: State): void {
   const tip = unsaved ? null : s.tip;
   $('noTip').hidden = !!tip;
@@ -82,6 +91,7 @@ function showTip(s: State): void {
   if (!tip) return;
   $('warnings').innerHTML = tip.warnings.map(w => `<p class="warn">${safe(w)}</p>`).join('');
   $('checks').innerHTML = tip.checks.map(c => `<p class="${c.hit ? 'hit' : c.unsure ? 'unsure' : ''}"><b>${safe(c.name)}</b><span>${safe(c.text)}</span></p>`).join('');
+  $('rate').textContent = rateLine(s.rate);
   $('message').innerHTML = bold(tip.message);
   $('why').textContent = tip.why;
   input('checked').checked = false;

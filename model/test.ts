@@ -2,6 +2,10 @@
 import assert from 'node:assert';
 import { decideTip, fullMessage, SETTINGS, type FoodPrices, type Model, type MonthPrice, type Settings } from './rules.ts';
 import * as predict from './predict.ts';
+import * as rates from './rates.ts';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 const M = ['Watt Market', 'Marian Market'];
 const food = (name: string, ap: number, ak: number, bp?: number, bk?: number, last?: number): FoodPrices => ({ name, a: { price: ap, kg: ak }, b: { price: bp, kg: bk }, last });
 const rest = [food('Beans', 3200, 2, 3260, 2, 1600), food('Yam', 2200, 2, 2240, 2, 1100), food('Onions', 1300, 1, 1340, 1, 1290)];
@@ -57,6 +61,41 @@ for (const c of rateVersion.featureChecks) assert.deepEqual(predict.features(c.h
   assert.notEqual(predict.predictRise(riceUpTo(next), 'Garri', real)!.needsRate, true, 'garri does not use the rate');
   t = decideTip([{ ...food('Rice', 2100, 1), history: riceUpTo(next) }], M, using({ ...real, record: { rice: { right: 9, tries: 10 } } }));
   assert.notEqual(t.kind, 'predict'); assert.match(t.checks[0].text, /naira-to-dollar rate to predict rice/);
+}
+
+// The exchange-rate feed (model/rates.ts), with a pretend CBN, so no test goes online.
+{
+  const cbnDay = (date: string, rate: string | number) => ({ ratedate: date, weightedAvgRate: String(rate), closingrate: '0' });
+  const answer = (rows: unknown, status = 200) => (async () => new Response(JSON.stringify(rows), { status })) as typeof fetch;
+  const days = rates.parseCbn([cbnDay('December-15-2026', '1398.6756'), cbnDay('December-1-2026', 1380), cbnDay('November-28-2026', 1370), cbnDay('Nope-1-2026', 1), cbnDay('December-2-2026', 'oops'), cbnDay('December-3-2026', 5)]);
+  assert.deepEqual(days, { '2026-12-15': 1398.6756, '2026-12-01': 1380, '2026-11-28': 1370 }, 'CBN dates become YYYY-MM-DD; bad rows are skipped');
+  assert.throws(() => rates.parseCbn({ error: 'busy' }), /not send a list/); assert.throws(() => rates.parseCbn([cbnDay('December-1-2026', 0)]), /no usable/);
+  assert.deepEqual(rates.monthlyAverages(days), { '2026-11': 1370, '2026-12': (1398.6756 + 1380) / 2 }, 'a month is the average of its days');
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cort-rates-')), file = path.join(dir, 'rates.json');
+  try {
+    const book = new rates.RateBook(file);
+    assert.equal(book.status().month, null, 'no rates before the first check');
+    await book.refresh(answer([cbnDay('November-30-2026', 1360), cbnDay('December-1-2026', 1380)]), new Date('2026-12-02T08:00:00Z'));
+    await book.refresh(answer([cbnDay('December-2-2026', 1400)]), new Date('2026-12-02T14:00:00Z'));
+    assert.deepEqual(book.months(), { '2026-11': 1360, '2026-12': 1390 }, 'new days add to the days already known');
+    const failed = await book.refresh(answer({ message: 'down' }, 503));
+    assert.match(failed.problem!, /CBN answered 503/); assert.equal(failed.month, '2026-12', 'a failed check keeps the rates');
+    const reopened = new rates.RateBook(file);
+    assert.deepEqual(reopened.months(), book.months(), 'the rates survive a restart');
+    assert.deepEqual(reopened.status(), { month: '2026-12', nairaPerDollar: 1390, lastDay: '2026-12-02', checkedAt: '2026-12-02T14:00:00.000Z', problem: null }, 'a failed check does not change when the CBN last answered');
+
+    // End to end: rice that needed this month's rate is predicted once the feed has it.
+    const lastRate = Object.keys(real.rate!.nairaPerDollar).sort().pop()!, [y, m] = lastRate.split('-').map(Number);
+    const next = `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, '0')}`;
+    const fed = new rates.RateBook();
+    await fed.refresh(answer([cbnDay(`${new Date(next + '-01').toLocaleString('en-US', { month: 'long', timeZone: 'UTC' })}-1-${next.slice(0, 4)}`, 1400)]));
+    const rice = months([[lastRate, 2000], [next, 2100]]);
+    assert.equal(predict.predictRise(rice, 'Rice', real)!.needsRate, true);
+    assert.notEqual(predict.predictRise(rice, 'Rice', real, fed.months())!.needsRate, true, 'the feed gives rice its rate');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 for (const f of ['rice', 'beans']) if (!real.trusted.includes(f)) {
   const rising = months([['2025-12', 500], ['2026-06', 700], ['2026-09', 800], ['2026-10', 850], ['2026-11', 900], ['2026-12', 1000]]);

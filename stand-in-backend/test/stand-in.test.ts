@@ -13,6 +13,7 @@ import { start } from '../src/start.ts';
 import * as tips from '../src/tips.ts';
 import * as bookings from '../src/bookings.ts';
 import { addressFor } from '../../bot/src/whatsapp.ts';
+import { RateBook, type RateStatus } from '../../model/rates.ts';
 
 const NOW = new Date('2026-12-16T10:00:00Z'); // a Wednesday
 const BACKEND_KEY = 'backend-key-at-least-20-characters';
@@ -277,4 +278,23 @@ test('the website, the model and the booking form are open to all; invitations n
     server.closeAllConnections();
     server.close();
   }
+});
+
+test('rice is predicted only once the exchange-rate feed has this month, and the team page shows the rate', async () => {
+  const db = setUp(null), riceOnly = input(both('Rice', 2000, 2100));
+  tips.savePrices(db, riceOnly, new Date('2026-11-18T10:00:00Z'));
+  tips.savePrices(db, riceOnly, NOW);
+  const riceCheck = () => tips.weekView(db, false, NOW).tip!.checks.find(c => c.name === 'Prediction')!.text;
+
+  const { extra } = start(TEST, createTest(), db);
+  assert.match(riceCheck(), /naira-to-dollar rate to predict rice/, 'no feed: rice waits for the rate');
+  const empty = await extra.api['GET /api/state']({ url: new URL('http://x/api/state'), body: {} }) as { rate: RateStatus };
+  assert.equal(empty.rate.month, null);
+
+  const book = new RateBook(), cbn = (rows: unknown) => (async () => new Response(JSON.stringify(rows))) as typeof fetch;
+  await book.refresh(cbn([{ ratedate: 'November-18-2026', weightedAvgRate: '1365.06' }, { ratedate: 'December-15-2026', weightedAvgRate: '1398.68' }]));
+  const fed = start(TEST, createTest(), db, book);
+  assert.doesNotMatch(riceCheck(), /naira-to-dollar/, 'with the CBN rate, rice is judged by the model');
+  const state = await fed.extra.api['GET /api/state']({ url: new URL('http://x/api/state'), body: {} }) as { rate: RateStatus };
+  assert.equal(state.rate.month, '2026-12'); assert.equal(state.rate.nairaPerDollar, 1398.68); assert.equal(state.rate.lastDay, '2026-12-15');
 });

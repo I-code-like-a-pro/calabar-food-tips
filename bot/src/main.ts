@@ -25,7 +25,11 @@ if (config.backendUrl) {
 } else {
   // No real backend yet: use the temporary stand-in. Delete these lines and stand-in-backend/ once the real one is ready.
   const standIn = await import('../../stand-in-backend/src/start.ts');
-  ({ backend, extra, close: closeBackend } = standIn.start(config, whatsapp));
+  // The naira-to-dollar rate from the Central Bank of Nigeria, checked every 6 hours, so rice can be predicted.
+  const { RateBook } = await import('../../model/rates.ts');
+  const rates = new RateBook(path.join(config.dataDir, 'ngn-usd-daily.json'));
+  rates.start();
+  ({ backend, extra, close: closeBackend } = standIn.start(config, whatsapp, undefined, rates));
 }
 
 const server = createApp(config, whatsapp, backend, extra);
