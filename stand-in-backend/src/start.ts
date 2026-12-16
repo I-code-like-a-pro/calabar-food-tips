@@ -86,7 +86,7 @@ export function start(config: Config, whatsapp: WhatsApp, db: Db = openDb(config
     files: {
       '/': path.join(PUBLIC, 'team.html'),
       '/team.js': path.join(PUBLIC, 'team.ts'),
-      // The one-page tip maker from before the sprint. Its script loads /model/rules.ts.
+      // The first one-page tip maker, from early in the sprint. Its script loads /model/rules.ts.
       '/tip-page': path.join(import.meta.dirname, '..', '..', 'tip-page', 'index.html'),
       '/tip-page.js': path.join(import.meta.dirname, '..', '..', 'tip-page', 'tip.ts'),
     },
