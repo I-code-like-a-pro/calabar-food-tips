@@ -340,3 +340,32 @@ test('the AI wording shows on the team page once ready, is what gets sent, and t
     tips.useWriter(null);
   }
 });
+
+test('the website on its own address may send bookings here; other websites may not; behind a proxy each visitor is counted apart', async () => {
+  assert.throws(() => loadConfig({ WEBSITE_ORIGIN: 'http://techhyped.co' }), /https/);
+  assert.equal(loadConfig({ WEBSITE_ORIGIN: 'https://techhyped.co/demo.html' }).websiteOrigin, 'https://techhyped.co');
+  const settings = { ...LIVE, websiteOrigin: 'https://techhyped.co', trustProxy: true };
+  const db = setUp(null), whatsapp = createTest();
+  const { backend, extra } = start(settings, whatsapp, db, new RateBook());
+  const server = createApp(settings, whatsapp, backend, extra);
+  await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/book-demo`;
+  const ask = (origin: string) => fetch(url, { method: 'OPTIONS', headers: { Origin: origin, 'Access-Control-Request-Method': 'POST' } });
+  const book = (origin: string, visitor: string) => fetch(url, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', 'X-Forwarded-For': visitor }, body: JSON.stringify({ name: 'Ada Obi', phone: '0803 123 4567' }) });
+  try {
+    const ok = await ask('https://techhyped.co');
+    assert.equal(ok.status, 204);
+    assert.equal(ok.headers.get('access-control-allow-origin'), 'https://techhyped.co');
+    assert.equal((await ask('https://evil.example')).status, 403);
+    const booked = await book('https://techhyped.co', '1.1.1.1');
+    assert.equal(booked.status, 200);
+    assert.equal(booked.headers.get('access-control-allow-origin'), 'https://techhyped.co');
+    assert.equal((await book('https://evil.example', '1.1.1.2')).headers.get('access-control-allow-origin'), null, 'other sites cannot read the answer');
+    for (let i = 0; i < 9; i++) await book('https://techhyped.co', '1.1.1.1');
+    assert.equal((await book('https://techhyped.co', '1.1.1.1')).status, 429, 'one visitor is limited');
+    assert.equal((await book('https://techhyped.co', '2.2.2.2')).status, 200, 'another visitor behind the same proxy is not');
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});

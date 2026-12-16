@@ -26,6 +26,10 @@ export interface Config {
   host: string;
   dataDir: string;
   examplesAllowed: boolean;
+  // The public website, when it is on another address (e.g. https://techhyped.co). Its Book a demo form may call this server.
+  websiteOrigin: string;
+  // "yes" when a web server in front (like Litehost's) passes visitors on: their address is then read from X-Forwarded-For.
+  trustProxy: boolean;
   // The backend: where families, prices and tips are kept. Empty = the temporary stand-in.
   backendUrl: string;
   backendKey: string; // the bot sends this to the backend
@@ -47,6 +51,14 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     if (!password) throw new Error('MODE is "live", so ADMIN_PASSWORD is needed in .env.');
   }
   if (password && password.length < 10) throw new Error('ADMIN_PASSWORD must be at least 10 characters.');
+
+  let websiteOrigin = '';
+  if (get('WEBSITE_ORIGIN')) {
+    let site: URL;
+    try { site = new URL(get('WEBSITE_ORIGIN')); } catch { throw new Error('WEBSITE_ORIGIN is not a web address.'); }
+    if (site.protocol !== 'https:') throw new Error('WEBSITE_ORIGIN must start with https://');
+    websiteOrigin = site.origin;
+  }
 
   const backendUrl = get('BACKEND_URL'), backendKey = get('BACKEND_KEY'), botKey = get('BOT_KEY');
   if (backendUrl) {
@@ -74,6 +86,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     host: password ? '0.0.0.0' : '127.0.0.1',
     dataDir: path.resolve(ROOT, get('DATA_DIR') || 'data'),
     examplesAllowed: mode === 'test' || get('SEND_EXAMPLES_LIVE') === 'yes',
+    websiteOrigin,
+    trustProxy: get('TRUST_PROXY') === 'yes',
     backendUrl,
     backendKey,
     botKey,

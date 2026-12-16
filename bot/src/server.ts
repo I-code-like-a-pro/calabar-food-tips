@@ -53,7 +53,9 @@ export function createApp(config: Config, whatsapp: WhatsApp, backend: Backend, 
   const { signedIn, login } = createSignIn(config.password);
   const publicCalls = new Map<string, number[]>();
   function allowPublicCall(request: IncomingMessage) {
-    const who = request.socket.remoteAddress || '?', hour = Date.now() - 60 * 60 * 1000;
+    // Behind a proxy every visitor arrives from the proxy, so use the address it adds last.
+    const forwarded = config.trustProxy ? String(request.headers['x-forwarded-for'] || '').split(',').pop()!.trim() : '';
+    const who = forwarded || request.socket.remoteAddress || '?', hour = Date.now() - 60 * 60 * 1000;
     const recent = (publicCalls.get(who) || []).filter(at => at > hour);
     if (recent.length >= 10) throw new HttpError(429, 'Too many tries. Please wait an hour.');
     publicCalls.set(who, [...recent, Date.now()]);
@@ -189,6 +191,17 @@ export function createApp(config: Config, whatsapp: WhatsApp, backend: Backend, 
     if (site) {
       response.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
       return response.writeHead(200, { 'Content-Type': TYPES[path.extname(site)] + '; charset=utf-8', 'Cache-Control': 'no-cache' }).end(contents(site));
+    }
+    // The website on its own address (WEBSITE_ORIGIN) may call the public calls, such as the Book a demo form. No other site may.
+    const publicRoute = extra?.publicApi && Object.hasOwn(extra.publicApi, `POST ${url.pathname}`);
+    const fromWebsite = !!config.websiteOrigin && request.headers.origin === config.websiteOrigin;
+    if (publicRoute) {
+      response.setHeader('Vary', 'Origin');
+      if (fromWebsite) response.setHeader('Access-Control-Allow-Origin', config.websiteOrigin);
+      if (method === 'OPTIONS') {
+        if (!fromWebsite) throw new HttpError(403, 'Not allowed from this website.');
+        return response.writeHead(204, { 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' }).end();
+      }
     }
     if (extra?.publicApi && Object.hasOwn(extra.publicApi, route)) {
       allowPublicCall(request);

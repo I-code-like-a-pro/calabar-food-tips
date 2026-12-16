@@ -13,6 +13,14 @@ z.config({ jitless: true });
 
 const SEND_FAILED = "We couldn't send that. Please try again in a minute.";
 
+// The backend's address, from <meta name="cort-api"> in demo.html. Same address when the page is served by the bot itself.
+function bookingUrl(): string {
+  const api = document.querySelector<HTMLMetaElement>('meta[name="cort-api"]')?.content.replace(/\/+$/, '');
+  const onApi = api && new URL(api).host === location.host;
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+  return (api && !onApi && !local ? api : '') + '/api/book-demo';
+}
+
 const schema = z.object({
   name: z.string().superRefine((value, ctx) => {
     const problem = checkName(cleanName(value));
@@ -44,7 +52,7 @@ export function DemoForm() {
     const phone = normalisePhone(values.phone);
     let problem = SEND_FAILED;
     try {
-      const res = await fetch('/api/book-demo', {
+      const res = await fetch(bookingUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ name, phone }),
