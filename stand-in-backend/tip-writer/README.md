@@ -1,25 +1,24 @@
 # AI tip writer
 
 The prediction model in `model/` decides **what** each week's tip says (a prediction for garri or rice, a swap, a cheaper market, or a price jump).
-This folder lets an AI model from Hugging Face reword that tip so it reads more naturally. It never changes the facts.
+This folder has an AI model on [Groq](https://groq.com) write that tip so it reads like a real person. It never changes the facts.
 
-It is **off** until you add a key and a model. While it is off, tips use the fixed wording from `model/rules.ts`.
+It is **off** until you add a Groq key. While it is off, tips use the fixed wording from `model/rules.ts`.
 
 ## Turn it on
 
-Add these three lines to `.env` (on your computer), or as environment variables on the host:
+1. Sign in at [console.groq.com](https://console.groq.com), open **API Keys** and create a key. Keep it secret.
+2. Add it to `.env` (on your computer), or as an environment variable on the host (on Litehost: Worker processes → Environment variables):
 
 ```
-# Your Hugging Face access token (huggingface.co → Settings → Access Tokens). Keep it secret.
-HF_TOKEN=
-# The model that writes the tips, for example meta-llama/Llama-3.1-8B-Instruct
-HF_MODEL=
-# Optional. Leave empty to use Hugging Face's Inference Providers.
-# For your own Inference Endpoint, put its chat-completions URL here.
-HF_API_URL=
+GROQ_API_KEY=
+# Optional. Empty = openai/gpt-oss-20b (fast and cheap). openai/gpt-oss-120b writes a little better.
+GROQ_MODEL=
 ```
 
-Then restart the app. The model must support chat (an "Instruct" or "Chat" model).
+3. Restart the app.
+
+GPT-OSS models think before they answer. The writer asks them to think briefly (`reasoning_effort: low`) and leaves the thinking out of the reply, so only the tip comes back.
 
 ## Change how it writes
 
@@ -35,14 +34,14 @@ Edit `prompt.md`. It is the instruction the AI gets with every tip. Restart the 
   - says "stock up", "guarantee" or "will definitely", or has a link
   - is a prediction that does not say it can be wrong
   - is empty or longer than 450 characters
-- If Hugging Face is slow (over 20 seconds), down, or the key is wrong, the fixed wording is used and the app carries on.
+- If Groq is slow (over 20 seconds), down, or the key is wrong, the fixed wording is used and the app carries on.
 - The date line and "Did this help? Reply YES or NO." are always added by the app, not the AI.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `writer.ts` | Calls Hugging Face, checks the wording, falls back to the fixed wording |
+| `writer.ts` | Calls Groq, checks the wording, falls back to the fixed wording |
 | `prompt.md` | The instruction the AI gets. Edit freely |
 | `README.md` | This page |
 

@@ -111,7 +111,7 @@ export interface TipView {
   writer: 'rules' | 'ai' | 'ai-writing';
 }
 
-// The AI tip writer (tip-writer/). Off until HF_TOKEN and HF_MODEL are set.
+// The AI tip writer (tip-writer/). Off until GROQ_API_KEY is set.
 let writer: WriterSettings | null = writerSettings();
 let writeFn: typeof writeTip = writeTip;
 export function useWriter(settings: WriterSettings | null, fn: typeof writeTip = writeTip): void { writer = settings; writeFn = fn; wordings.clear(); }

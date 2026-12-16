@@ -92,7 +92,7 @@ To connect real WhatsApp, follow [WIRING.md](WIRING.md). The simplest way is Bai
 | **Stand-in backend** | |
 | `stand-in-backend/src/standin.ts` | The six contract calls, kept in SQLite |
 | `stand-in-backend/src/tips.ts` | Weekly prices, checks for typing mistakes, sending with retries |
-| `stand-in-backend/tip-writer/` | Optional AI tip writer: a Hugging Face model rewords the tip; the key and model go in `.env` |
+| `stand-in-backend/tip-writer/` | Optional AI tip writer: a model on Groq writes the tip; the key goes in `.env` |
 | `stand-in-backend/public/team.html` | The team page, with its script in `team.ts` |
 | `tip-page/` | The one-page tip maker from before the sprint, at `/tip-page` on the stand-in backend |
 | **Website** | |

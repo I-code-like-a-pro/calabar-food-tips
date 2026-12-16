@@ -14,7 +14,7 @@ import * as tips from '../src/tips.ts';
 import * as bookings from '../src/bookings.ts';
 import { addressFor } from '../../bot/src/whatsapp.ts';
 import { RateBook, type RateStatus } from '../../model/rates.ts';
-import { checkWording, styleHint, writerSettings } from '../tip-writer/writer.ts';
+import { checkWording, requestBody, styleHint, writerSettings } from '../tip-writer/writer.ts';
 
 const NOW = new Date('2026-12-16T10:00:00Z'); // a Wednesday
 const BACKEND_KEY = 'backend-key-at-least-20-characters';
@@ -301,8 +301,20 @@ test('rice is predicted only once the exchange-rate feed has this month, and the
 });
 
 test('the AI tip writer is off without a key, and its wording must keep the facts', () => {
-  assert.equal(writerSettings({}), null, 'no HF_TOKEN and HF_MODEL: the fixed wording is used');
-  assert.equal(writerSettings({ HF_TOKEN: 'hf_x', HF_MODEL: 'some/model' })?.url, 'https://router.huggingface.co/v1/chat/completions');
+  assert.equal(writerSettings({}), null, 'no GROQ_API_KEY: the fixed wording is used');
+  const groq = writerSettings({ GROQ_API_KEY: 'gsk_x' })!;
+  assert.equal(groq.url, 'https://api.groq.com/openai/v1/chat/completions');
+  assert.equal(groq.model, 'openai/gpt-oss-20b', 'a sensible model when GROQ_MODEL is empty');
+  assert.equal(writerSettings({ GROQ_API_KEY: 'gsk_x', GROQ_MODEL: 'openai/gpt-oss-120b' })!.model, 'openai/gpt-oss-120b');
+  // GPT-OSS thinks first: low effort, thinking left out of the reply, and room for it. Other models get neither setting.
+  const facts = { kind: 'predict', message: 'Garri will likely cost more.', why: 'x' };
+  const thinking = requestBody(facts, 'openai/gpt-oss-20b', 'hint') as Record<string, unknown>;
+  assert.equal(thinking.reasoning_effort, 'low');
+  assert.equal(thinking.include_reasoning, false);
+  assert.ok((thinking.max_completion_tokens as number) >= 1000);
+  assert.equal('reasoning_effort' in requestBody(facts, 'llama-3.1-8b-instant', 'hint'), false);
+  assert.match(JSON.stringify(thinking.messages), /Garri will likely cost more\..*hint/);
+  assert.equal(checkWording(facts, '<think>Let me plan.</think>Garri may cost more soon, but it can be wrong.'), 'Garri may cost more soon, but it can be wrong.', 'thinking in <think> tags is dropped');
   const market = { kind: 'market', message: '*Rice is ₦500 less per kg at Watt Market.*', why: '' };
   assert.equal(checkWording(market, ' "Rice costs ₦500 less per kg at *Watt Market* this week." '), 'Rice costs ₦500 less per kg at *Watt Market* this week.');
   assert.equal(checkWording(market, 'Rice is cheaper at Watt Market.'), null, 'a dropped price is refused');
