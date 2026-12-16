@@ -61,7 +61,7 @@ function teamRoutes(config: Config, db: Db, whatsapp: WhatsApp, rates: RateBook 
       tips.loadExample(db);
       return state(true);
     },
-    // Demo bookings from the website, and the invitation a person sends to each.
+    // Demo bookings from the website. /api/invite sends the welcome again if it failed when they booked.
     'GET /api/bookings': () => ({ bookings: bookings.list(db) }),
     'POST /api/invite': async ({ body }) => {
       await bookings.invite(db, whatsapp, body.id);
@@ -92,7 +92,14 @@ export function start(config: Config, whatsapp: WhatsApp, db: Db = openDb(config
     api: teamRoutes(config, db, whatsapp, book),
     keyApi: { key: config.backendKey, routes: contractRoutes(backend) },
     // The website's "Book a demo" form. Anyone can send it, so the server limits how often.
-    publicApi: { 'POST /api/book-demo': ({ body }) => bookings.book(db, body) },
+    // They get the welcome message straight away and join the weekly tips (src/bookings.ts).
+    publicApi: {
+      'POST /api/book-demo': ({ body }) => {
+        const { id } = bookings.book(db, body);
+        void bookings.welcome(db, whatsapp, id);
+        return { ok: true };
+      }
+    },
     isUserError: error => error instanceof tips.UserError
   };
   return { backend, extra, db, close: () => { stopRates(); db.close(); } };

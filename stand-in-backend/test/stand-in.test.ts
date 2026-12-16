@@ -212,7 +212,7 @@ test('the team page needs the password, and never shows phone numbers', async ()
   }
 });
 
-test('demo bookings: saved from the website, invited only when a person presses the button, deleted on STOP', async () => {
+test('demo bookings: welcomed on WhatsApp straight away and joined to the weekly tips, once per number, deleted on STOP', async () => {
   for (const typed of ['0803 123 4567', '08031234567', '+234 803 123 4567', '2348031234567', '(0803) 123-4567']) assert.equal(bookings.normalisePhone(typed), '+2348031234567', typed);
   for (const bad of ['12345', '0603 123 4567', '+44 20 7946 0958', '0803 123 456', 'call me', 8031234567]) assert.equal(bookings.normalisePhone(bad), null, String(bad));
   assert.equal(addressFor({ status: () => ({ provider: 'baileys', state: 'connected', qr: null, number: null }) }, '+2348031234567'), '2348031234567@s.whatsapp.net');
@@ -223,19 +223,36 @@ test('demo bookings: saved from the website, invited only when a person presses 
   assert.throws(() => bookings.book(db, { name: 'A', phone: '08031234567' }), /your name/);
   assert.throws(() => bookings.book(db, { name: 'Ada <b>', phone: '08031234567' }), /your name/);
   assert.throws(() => bookings.book(db, { name: 'Ada Obi', phone: '12345' }), /Nigerian mobile number/);
-  bookings.book(db, { name: 'Ada  Obi', phone: '0803 123 4567' }, NOW);
-  bookings.book(db, { name: 'Ada Obi', phone: '+2348031234567' }, NOW);
+  const { id } = bookings.book(db, { name: 'Ada  Obi', phone: '0803 123 4567' }, NOW);
+  assert.equal(bookings.book(db, { name: 'Ada Obi', phone: '+2348031234567' }, NOW).id, id, 'booking twice keeps one row');
   const [listed] = bookings.list(db);
-  assert.deepEqual(listed, { id: listed.id, name: 'Ada Obi', phoneEnd: '567', booked: '2026-12-16', invited: null }, 'one row, and only the last 3 digits');
-  assert.equal(sent.length, 0, 'booking alone sends nothing');
+  assert.deepEqual(listed, { id, name: 'Ada Obi', phoneEnd: '567', booked: '2026-12-16', invited: null }, 'one row, and only the last 3 digits');
 
-  await bookings.invite(db, counting, listed.id, NOW);
-  assert.deepEqual(sent, ['+2348031234567']);
-  assert.match(whatsapp.chat('+2348031234567')[0].text, /Hello Ada\. Thank you for booking a Cort demo[\s\S]*Reply JOIN/);
-  await assert.rejects(bookings.invite(db, counting, listed.id, NOW), /already invited/);
+  // Booking twice at once, then again later: one welcome.
+  await Promise.all([bookings.welcome(db, counting, id, NOW), bookings.welcome(db, counting, id, NOW)]);
+  await bookings.welcome(db, counting, id, NOW);
+  assert.deepEqual(sent, ['+2348031234567'], 'one welcome per number');
+  assert.match(whatsapp.chat('+2348031234567')[0].text, /^Hello Ada 👋 Thanks for booking a demo with \*Cort\*![\s\S]*one free food tip every week[\s\S]*Reply \*STOP\*/);
+  assert.equal(bookings.list(db)[0].invited, '2026-12-16');
+  const standIn = createStandIn(db, () => NOW);
+  assert.deepEqual(await standIn.seen('+2348031234567'), { joined: true }, 'they now get the weekly tip');
+  await assert.rejects(bookings.invite(db, counting, id, NOW), /already has the welcome/);
   await assert.rejects(bookings.invite(db, counting, 999, NOW), /gone/);
 
-  assert.equal(await createStandIn(db, () => NOW).stop('+2348031234567'), 'not-joined');
+  // WhatsApp down when they book: nothing is saved as sent, and the team page's "Send welcome" tries again.
+  const { id: second } = bookings.book(db, { name: 'Bassey Eyo', phone: '0805 765 4321' }, NOW);
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    await bookings.welcome(db, { ...whatsapp, sendTip: async () => { throw new Error('WhatsApp is not linked'); } }, second, NOW);
+  } finally { console.warn = warn; }
+  assert.equal(bookings.list(db).find(b => b.id === second)!.invited, null);
+  assert.deepEqual(await standIn.seen('+2348057654321'), { joined: false });
+  await bookings.invite(db, counting, second, NOW);
+  assert.deepEqual(await standIn.seen('+2348057654321'), { joined: true });
+  assert.equal(await standIn.stop('+2348057654321'), 'stopped');
+
+  assert.equal(await standIn.stop('+2348031234567'), 'stopped');
   assert.equal(bookings.list(db).length, 0, 'STOP deletes the number from bookings too');
   assert.equal(count(db, 'SELECT COUNT(*) AS n FROM bookings WHERE phone IS NOT NULL OR address IS NOT NULL'), 0);
 });
@@ -270,7 +287,7 @@ test('the website, the model and the booking form are open to all; invitations n
     const refused = await post(`${base}/api/book-demo`, { name: 'Ada Obi', phone: '123' });
     assert.equal(refused.status, 400);
     assert.match(((await refused.json()) as { error: string }).error, /Nigerian mobile number/);
-    assert.equal((await post(`${base}/api/invite`, { id: 1 })).status, 401, 'only the team can send invitations');
+    assert.equal((await post(`${base}/api/invite`, { id: 1 })).status, 401, 'only the team can resend the welcome');
     assert.equal((await fetch(`${base}/api/bookings`)).status, 401);
     let limited = 0;
     for (let i = 0; i < 10; i++) if ((await post(`${base}/api/book-demo`, { name: 'Ada Obi', phone: '0803 123 4567' })).status === 429) limited++;

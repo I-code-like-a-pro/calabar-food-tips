@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
   phone TEXT UNIQUE,              -- as typed on the form, e.g. +2348031234567
-  address TEXT,                   -- the WhatsApp address the invitation went to
+  address TEXT,                   -- the WhatsApp address the welcome message went to
   booked_at TEXT NOT NULL,
   invited_at TEXT
 );

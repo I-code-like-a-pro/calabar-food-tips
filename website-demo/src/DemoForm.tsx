@@ -58,7 +58,7 @@ export function DemoForm() {
         body: JSON.stringify({ name, phone }),
       });
       if (res.ok) {
-        setThanks(`Thanks, ${name.split(' ')[0]}. We'll message you on WhatsApp soon.`);
+        setThanks(`Thanks, ${name.split(' ')[0]}! Check WhatsApp: your first message from Cort is on its way.`);
         return;
       }
       if (res.status === 400 && (res.headers.get('Content-Type') ?? '').includes('application/json')) {
@@ -113,7 +113,7 @@ export function DemoForm() {
               </FormItem>
             )}
           />
-          <p className="consent m-0">We'll send you a WhatsApp message about Cort. Reply STOP at any time and we delete your number.</p>
+          <p className="consent m-0">You'll get a welcome message on WhatsApp now, then one free food tip a week. Reply STOP at any time and we delete your number.</p>
           <Button type="submit" size="lg" className="h-14 w-full text-base font-medium" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? 'Sending…' : 'Book my demo'}
           </Button>

@@ -195,7 +195,7 @@ function showBookings(list: BookingRow[]): void {
   $('bookings').hidden = !list.length;
   $('noBookings').hidden = !!list.length;
   $('bookingRows').innerHTML = list.map(b => `<tr><td>${safe(b.name)}</td><td>…${safe(b.phoneEnd)}</td><td>${longDate(b.booked)}</td><td>${b.invited
-    ? `Sent ${longDate(b.invited)}` : `<button class="plain" data-invite="${b.id}">Send invitation</button>`}</td></tr>`).join('');
+    ? `Sent ${longDate(b.invited)}` : `<button class="plain" data-invite="${b.id}">Send welcome</button>`}</td></tr>`).join('');
 }
 async function loadBookings(): Promise<void> { showBookings((await call<{ bookings: BookingRow[] }>('/api/bookings')).bookings); }
 $('bookingRows').onclick = event => {
@@ -206,7 +206,7 @@ $('bookingRows').onclick = event => {
     target.disabled = true;
     say('saidBookings', 'Sending...');
     showBookings((await call<{ bookings: BookingRow[] }>('/api/invite', { id })).bookings);
-    say('saidBookings', 'Invitation sent.');
+    say('saidBookings', 'Welcome message sent.');
   }).finally(() => { if (target.isConnected) target.disabled = false; });
 };
 
