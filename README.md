@@ -1,10 +1,29 @@
+
 # Cort
 
 One free WhatsApp message a week that helps struggling Calabar families afford the food they need.
 
 Built for the TCC Hackathon 2026, "Solve Local Problems with Global Solutions".
 
-**Teammates:** Rhema Amasi, Emaediong Chrysanthus, Augustine David 
+**Team:** Rhema Amasi, Emaediong Chrysanthus, Augustine David
+
+## Contents
+
+- [The problem](#the-problem)
+- [The solution](#the-solution)
+- [Quick start](#quick-start)
+- [System requirements](#system-requirements)
+- [Configuration](#configuration)
+- [System design](#system-design)
+- [The prediction model](#the-prediction-model)
+- [API reference](#api-reference)
+- [Project structure](#project-structure)
+- [Security and privacy](#security-and-privacy)
+- [Testing](#testing)
+- [What was built during the sprint](#what-was-built-during-the-sprint)
+- [AI tools we used](#ai-tools-we-used)
+- [Honest limits](#honest-limits)
+- [Next steps](#next-steps)
 
 ## The problem
 
@@ -12,137 +31,393 @@ Food prices in Cross River State rose about 16% in the year to October 2026 ([Na
 
 **Our main aim** is to help these families still afford to eat, and eat enough. Saving money is a side effect, for families whose situation is less tight.
 
-## What it does
+## The solution
 
-1. The team enters this week's prices from two Calabar markets.
-2. The tool turns every price into naira per kg and looks for one useful tip.
-3. A person checks the tip and presses Send.
-4. Families get it on WhatsApp, and reply YES or NO.
+A price list tells a family what food costs. Cort tells them **what to do about it**.
+
+1. The team enters this week's prices from two Calabar markets (Watt and Marian).
+2. Cort turns every price into naira per kg and looks for one useful tip.
+3. A person reads the tip, then presses Send.
+4. Families get it on WhatsApp and reply YES or NO.
 5. The team page counts who it helped, and who bought something different because of it.
 
-**Sure, or swap.** Predictions come from a small neural network. It learns from rice and garri only: it is pre-trained on 6,240 months of surveyed rice and garri prices from 71 Nigerian markets (World Bank), and fine-tuned on Calabar's own prices once we have 24 months of them. It predicts whether a food will cost more 3 months from now. Each food has its own bar: **90% for garri, 80% for rice**. The model predicts a food only when it was right at least that often before and is at least that sure now. Nine networks are averaged, so one unlucky start does not decide. Tested year by year on southern markets, using only data from before each year, it was right **28 of 31 times (90%) for garri** when at least 90% sure. Rice is mostly imported, so its version of the model also sees how the naira moved against the US dollar: with it, rice was right **49 of 57 times (86%)** when at least 80% sure; without it, the model was almost never sure about rice. Rice needs the current month's exchange rate, so the backend fetches it from the Central Bank of Nigeria every 6 hours (see below). When there is nothing to predict, families get another tip: a swap, a cheaper market, a warning about a sharp rise, or "buy as normal".
+Our WhatsApp number is already live and linked. Families can join straight away and will receive their weekly tip on the day of the week they choose.
 
-**Why only garri and rice get predictions.** A wrong prediction can make a struggling family spend money they did not need to spend, so the model predicts a food only when it has proved itself on that food. It learns and predicts rice and garri only. We tried to get both to 90% (five separate approaches, all tested fairly): garri got there, rice did not, so rice keeps an 80% bar.
+| Tip type | When it is sent |
+|---|---|
+| **Prediction** | The model is sure garri or rice will cost more in 3 months |
+| **Swap** | Rice is at least 15% more expensive than usual next to garri |
+| **Cheaper market** | The same food is at least 10% cheaper at one market |
+| **Sharp rise** | A food rose at least 10% since last week |
+| **Buy as normal** | None of the above applies |
 
-| Food | Bar | Right when the model was that sure | Predicted? |
-|---|---|---|---|
-| Garri | 90% | 28 of 31 (90%) | Yes |
-| Rice | 80% | 49 of 57 (86%) | Yes. It uses the naira-to-dollar rate, which the backend fetches |
+The rules are checked in this order, and each family gets one tip.
 
-The other foods still get the simple tips each week (a cheaper market, or a warning that the price jumped), because those compare this week's prices and do not guess the future. Rice's record leans on 2023, the year the naira was devalued: rice rose in 56 of 60 test cases that year, so almost any "it will rise" was right. Without 2023, rice is closer to 75%. Its bar goes to 90% once it earns it.
+**Families can send:** `JOIN`, `TIP`, `YES`, `NO`, `1`, `2`, `HELP`, `STOP`. When joining, they can also choose the day of the week they want their weekly tip (for example `JOIN MON` or `JOIN FRIDAY`). After YES, `1` means "I bought something different" and `2` means "I did not".
 
-**The exchange rate for rice.** Every 6 hours the backend asks the Central Bank of Nigeria for its official dollar rate (the NFEM market's weighted average for each working day) and keeps every day in `data/ngn-usd-daily.json`, so the history keeps growing. The model uses each month's average. We checked the CBN's averages against the World Bank figures the model was trained on: for every month from December 2024 to August 2026 they are within 0.25% of each other. The bot plays no part: its only job is sending and receiving WhatsApp messages. If the CBN cannot be reached, the backend keeps the rates it already has and the team page says so. The team page shows the latest rate under the tip. To fetch it by hand: `npm run rates`.
+**It can work anywhere.** Another city needs its own market names, weekly prices and usual rice-to-garri price. The prediction model learned from Nigerian prices, so another country would need its own training data.
 
-**What families can send:** `JOIN`, `TIP`, `YES`, `NO`, `HELP`, `STOP`.
+## Quick start
 
-## How it is split
+You need [Node.js](https://nodejs.org) 22.18 or newer.
 
-| Part | Folder | Who |
-|---|---|---|
-| **WhatsApp bot**: talks to families on WhatsApp | `bot/` | Bot team |
-| **Prediction model**: turns prices into one tip, and tests how often predictions come true | `model/` | Bot team |
-| **Backend**: families, prices, tips and the team page | built separately | Backend developer |
-| **Stand-in backend**: a temporary backend, so the bot works before the real one is ready | `stand-in-backend/` | Deleted once the real backend is ready |
-
-The bot keeps nothing about families. It asks the backend through six calls, and the backend sends tips through the bot. [BACKEND-CONTRACT.md](BACKEND-CONTRACT.md) describes every call, and how the backend uses the model. **Building the backend?** Start with [stand-in-backend/README.md](stand-in-backend/README.md): what to build, which files matter, and how to run and test it.
-
-## Run it
-
-You need [Node.js](https://nodejs.org) 22.18 or newer. Node runs the TypeScript files directly, with no build step.
-
-```
+```bash
 npm install
 npm start
 ```
 
-With no `BACKEND_URL` set, the bot uses the stand-in backend:
+The app starts in **test mode**, which sends no real messages.
 
-- Team page (stand-in): http://localhost:3000
-- Pretend family phone: http://localhost:3000/phone
-- WhatsApp link page: http://localhost:3000/link
+| Page | Address |
+|---|---|
+| Team page | http://localhost:3000 |
+| Pretend family phone | http://localhost:3000/phone |
+| WhatsApp link page | http://localhost:3000/link |
+| Public website | http://localhost:3000/website/ |
 
-It starts in **test mode**, which sends no real messages. Press "Hi" and "JOIN" on the test phone, then send a tip from the team page.
+**Try the full loop:**
 
+1. Open the pretend phone, press "Hi", then "JOIN" (or "JOIN MON").
+2. Open the team page and load the example prices, or enter your own.
+3. Read the tip and send it.
+4. Go back to the phone and reply `YES`, then `1`.
+5. Check the counts on the team page.
+
+To connect real WhatsApp, follow [WIRING.md](WIRING.md).
+
+## System requirements
+
+### Software
+
+| Requirement | Version | Needed for |
+|---|---|---|
+| Node.js | 22.18 or newer | Everything. It runs the TypeScript files directly |
+| npm | Comes with Node.js | Installing packages |
+| A modern web browser | Any current one | Team page, test phone, website |
+| Python 3, NumPy, scikit-learn | Current versions | Only to retrain the model |
+
+### Hardware and network
+
+| Item | Requirement |
+|---|---|
+| Computer | Any laptop or small server that can run Node.js |
+| Storage | A disk that is **not wiped** on restart (for live use) |
+| Internet | Needed for WhatsApp, the exchange rate and the optional AI writer |
+| Bot phone number | A spare WhatsApp number (live mode with Baileys) |
+| Families | A phone with WhatsApp. Nothing to install |
+
+### Functional requirements
+
+| ID | The system must |
+|---|---|
+| FR1 | Let a family join with `JOIN` (optionally picking a tip day) and leave with `STOP` |
+| FR2 | Let the team enter prices and sizes for five foods at two markets |
+| FR3 | Warn about prices that look like typing mistakes |
+| FR4 | Produce one tip from the week's prices |
+| FR5 | Require a person to check the tip before it is sent |
+| FR6 | Send the tip to every joined family on their chosen day, and retry only failed ones |
+| FR7 | Record YES/NO answers and whether the family bought differently |
+| FR8 | Take demo bookings from the website |
+
+### Non-functional requirements
+
+| Area | How it is met |
+|---|---|
+| Privacy | The team page shows "Family 1", never a family's phone number |
+| Reliability | If the AI writer or exchange rate fails, tips still work |
+| Honesty | Every prediction says it can be wrong. Example prices are labelled |
+| Simplicity | Families use plain WhatsApp replies |
+| Portability | No build step for the bot, backend or model |
+
+## Configuration
+
+Copy `.env.example` to `.env`. Test mode works without it.
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `MODE` | `test` | `test` (pretend WhatsApp) or `live` |
+| `ADMIN_PASSWORD` | empty | Team page password, at least 10 characters. Required when live |
+| `PORT` | `3000` | Web server port |
+| `DATA_DIR` | `data` | Database, WhatsApp login and saved rates |
+| `WHATSAPP_PROVIDER` | `baileys` | `baileys` (QR code) or `meta` (Cloud API) |
+| `BACKEND_URL` | empty | Empty uses the stand-in backend |
+| `BACKEND_KEY`, `BOT_KEY` | empty | Shared keys, at least 20 characters |
+| `GROQ_API_KEY` | empty | Turns on the optional AI tip writer |
+| `WEBSITE_ORIGIN` | empty | Address of a separately hosted website |
+| `TRUST_PROXY` | `no` | `yes` only behind a proxy |
+| `SEND_EXAMPLES_LIVE` | `no` | Keep `no` when real families have joined |
+
+[.env.example](.env.example) lists the Meta keys too.
+
+## System design
+
+### Use case diagram
+
+```mermaid
+flowchart LR
+    family["Family"]
+    team["Team member"]
+    visitor["Website visitor"]
+    cbn["Central Bank of Nigeria"]
+
+    subgraph cort["Cort"]
+        join["Join or leave"]
+        tip["Get the latest tip"]
+        answer["Answer YES or NO"]
+        prices["Enter market prices"]
+        send["Check and send tip"]
+        results["View results"]
+        link["Link WhatsApp number"]
+        book["Book a demo"]
+        invite["Invite a booking"]
+        rate["Provide exchange rate"]
+    end
+
+    family --- join
+    family --- tip
+    family --- answer
+    team --- prices
+    team --- send
+    team --- results
+    team --- link
+    team --- invite
+    visitor --- book
+    cbn --- rate
 ```
+
+### Architecture
+
+```mermaid
+flowchart TB
+    family["Family"] <--> wa["WhatsApp API"]
+    wa <--> bot["Bot"]
+    bot --> backend["Backend"]
+    backend --> bot
+    team["Team page"] <--> backend
+    site["Website"] --> backend
+    backend --> db["SQLite"]
+    backend --> rules["Rules and model"]
+    cbn["CBN exchange rate"] --> backend
+    backend -. "optional" .-> groq["Groq AI"]
+```
+
+The bot stores nothing about families, so the backend can be replaced without changing it. See [BACKEND-CONTRACT.md](BACKEND-CONTRACT.md). In the default setup, the bot and stand-in backend run in one process and call each other directly.
+
+### Sequence diagram: a week with Cort
+
+```mermaid
+sequenceDiagram
+    participant F as Family
+    participant B as Bot
+    participant S as Backend
+    participant T as Team
+
+    F->>B: JOIN
+    B->>S: join
+    S-->>B: joined
+    B-->>F: You have joined
+
+    T->>S: Save prices
+    S-->>T: Tip
+    T->>S: Send checked tip
+    S->>B: Send tip
+    B->>F: Weekly food tip
+
+    F->>B: YES
+    B->>S: answer yes
+    B-->>F: Bought differently?
+    F->>B: 1
+    B->>S: answer changed
+    B-->>F: Thank you
+```
+
+### Database diagram
+
+The stand-in backend uses SQLite. Test and live data are kept in separate files.
+
+```mermaid
+erDiagram
+    FAMILIES ||--o{ DELIVERIES : receives
+    TIPS ||--o{ DELIVERIES : has
+    FAMILIES {
+        int id PK
+        text phone
+        text joined_at
+        text stopped_at
+    }
+    TIPS {
+        int id PK
+        text week
+        text kind
+        text message
+        text sent_at
+    }
+    DELIVERIES {
+        int id PK
+        int tip_id FK
+        int family_id FK
+        text status
+        int helped
+        int changed
+    }
+    PRICES {
+        text week PK
+        text food PK
+        text market
+        real price
+        real kg
+    }
+    BOOKINGS {
+        int id PK
+        text name
+        text phone
+        text booked_at
+        text invited_at
+    }
+```
+
+## The prediction model
+
+A small neural network predicts whether **garri** or **rice** will cost more **3 months** from now.
+
+- It is pre-trained on 6,240 months of surveyed rice and garri prices from 71 Nigerian markets (World Bank).
+- It is fine-tuned on Calabar's own prices once we have 24 months of them.
+- Nine networks (hidden layers of 16 and 8) are averaged, so one unlucky start does not decide.
+- Training is in Python. Predictions run in TypeScript from `model/model.json`.
+
+**Sure, or swap.** A wrong prediction can make a struggling family spend money it did not need to spend. So each food has a bar: the model must be at least that sure now, and have been right at least that often before. We tested year by year on southern markets, using only data from before each year.
+
+| Food | Bar | Right when the model was that sure |
+|---|---|---|
+| Garri | 90% | 28 of 31 (90%) |
+| Rice | 80% | 49 of 57 (86%) |
+
+We tried five approaches to get both foods to 90%. Garri got there and rice did not. Rice's record also leans on 2023, the year the naira was devalued: rice rose in 56 of 60 test cases that year. Without 2023, rice is closer to 75%.
+
+**Exchange rate.** Rice is mostly imported, so its version of the model also sees the naira-to-dollar rate. The backend fetches it from the Central Bank of Nigeria every 6 hours and keeps every day. Our check found CBN monthly averages within 0.25% of the World Bank figures used in training (December 2024 to August 2026). If the CBN is down, saved rates are kept. Without this month's rate, rice gets no prediction. Fetch by hand with `npm run rates`.
+
+**Retrain** (takes about 15 minutes, and needs `model/data/nigeria-prices.csv`):
+
+```bash
+pip install scikit-learn numpy
+python model/train.py
+python model/train.py --calabar your-prices.csv   # columns: month,food,price_per_kg
+```
+
+### Optional AI tip writer
+
+With a `GROQ_API_KEY`, a model on Groq (`openai/gpt-oss-120b` by default) rewords the tip. It does not choose the tip. Its wording is rejected if it changes a price or percentage, adds a link, promises too much, or is too long. A person still approves it. See [the tip writer guide](stand-in-backend/tip-writer/README.md).
+
+## API reference
+
+| Endpoint | Caller | Access | Purpose |
+|---|---|---|---|
+| `POST /bot/seen`, `join`, `stop`, `latest-tip`, `answer`, `failed` | Bot | `BACKEND_KEY` | The six backend calls |
+| `POST /send` | Backend | `BOT_KEY` | Send one message |
+| `GET /status` | Backend | `BOT_KEY` | WhatsApp connection state |
+| `GET`, `POST /webhook` | Meta | Verify token / signature | Incoming messages |
+| `POST /api/login` | Team | Password | Sign in |
+| `/api/state`, `/api/prices`, `/api/send`, `/api/example` | Team page | Signed in | Prices and tips |
+| `/api/bookings`, `/api/invite` | Team page | Signed in | Demo bookings |
+| `/api/whatsapp`, `/api/chat` | Team | Signed in | Link status and test phone |
+| `POST /api/book-demo` | Website | Public, 10 per hour | Book a demo |
+| `GET /health` | Host | Public | Health check |
+
+Without `ADMIN_PASSWORD`, the pages are open only on the computer running the app.
+
+## Project structure
+
+```text
+.
+├── bot/                   WhatsApp bot and web server
+│   ├── src/               conversation, WhatsApp providers, sign-in, config
+│   ├── public/            sign-in, link and test phone pages
+│   └── test/
+├── model/                 price model and tip rules
+│   ├── train.py           training and year-by-year testing
+│   ├── predict.ts         runs the saved network
+│   ├── rules.ts           chooses the tip (all thresholds live here)
+│   ├── rates.ts           CBN exchange rate feed
+│   ├── model.json         the trained network
+│   └── data/              training data
+├── stand-in-backend/      temporary backend and team page
+│   ├── src/               contract calls, prices, tips, bookings, database
+│   ├── tip-writer/        optional AI wording
+│   └── test/
+├── website/               built public website
+├── website-demo/          source of the Book a demo page
+└── tip-page/              one-page tip maker from before the sprint
+```
+
+**Stack:** TypeScript on Node.js, SQLite (built into Node), [Baileys](https://github.com/WhiskeySockets/Baileys) and [qrcode](https://github.com/soldair/node-qrcode). The Book a demo page uses React, Vite, Tailwind CSS, shadcn/ui, react-hook-form and zod. Training uses Python, NumPy and scikit-learn.
+
+To change the Book a demo page:
+
+```bash
+npm --prefix website-demo install
+npm run build:website
+```
+
+More documents: [BACKEND-CONTRACT.md](BACKEND-CONTRACT.md), [WIRING.md](WIRING.md), [backend guide](stand-in-backend/README.md), [TEAM-BRIEF.md](TEAM-BRIEF.md).
+
+## Security and privacy
+
+- A family is added only after sending `JOIN`. `STOP` deletes its number.
+- A website visitor gets no message until a team member presses "Send invitation". The team page shows only the last 3 digits of a booking's number.
+- The bot and backend check each other with keys.
+- With Meta, incoming messages must carry WhatsApp's signature.
+- With Baileys, the bot ignores groups, status updates and its own messages, and waits 3 seconds between tips.
+- Sign-in blocks further tries after 10 wrong passwords in 10 minutes.
+- `.env` and `data/` are kept out of the repository.
+
+## Testing
+
+```bash
 npm test
 npm run typecheck
 ```
 
-To connect real WhatsApp, follow [WIRING.md](WIRING.md). The simplest way is Baileys: scan a QR code on the link page with the bot's own WhatsApp number, with no keys needed.
-
-## How it is built
-
-| File | What it is |
-|---|---|
-| **Bot** | |
-| `bot/src/conversation.ts` | What the bot replies to JOIN, TIP, YES, NO, 1, 2, HELP and STOP |
-| `bot/src/backend.ts` | The backend contract, and the client that calls the real backend |
-| `bot/src/whatsapp.ts` | The WhatsApp slot: Meta's Cloud API, the pretend phone, and the choice between them |
-| `bot/src/baileys.ts` | WhatsApp through Baileys: link a number by QR code |
-| `bot/src/server.ts` | The bot's web server: webhook, `/send` for the backend, link page, test phone |
-| `bot/src/main.ts` | Starts the bot |
-| **Model** | |
-| `model/train.py` | Pre-trains and fine-tunes the neural network, tests it year by year, and saves it to `model/model.json` |
-| `model/predict.ts` | Runs the saved network in TypeScript, so the bot and backend need no Python |
-| `model/data/nigeria-prices.csv` | The training data: World Bank surveyed prices for 74 Nigerian markets (the model uses their rice and garri) |
-| `model/rules.ts` | Turns this week's prices into one tip: the model's prediction when it is sure, otherwise a swap or another tip. Every threshold in one place. The tip page runs it in the browser too |
-| `model/data/ngn-usd.csv` | Naira per US dollar by month (World Bank), which rice's version of the model was trained on |
-| `model/rates.ts` | Fetches the naira-to-dollar rate from the Central Bank of Nigeria every 6 hours and keeps every day, for rice's predictions |
-| `model/prediction-test/` | The earlier rule-based test, kept to compare against |
-| **Stand-in backend** | |
-| `stand-in-backend/src/standin.ts` | The six contract calls, kept in SQLite |
-| `stand-in-backend/src/tips.ts` | Weekly prices, checks for typing mistakes, sending with retries |
-| `stand-in-backend/tip-writer/` | Optional AI tip writer: a model on Groq writes the tip; the key goes in `.env` |
-| `stand-in-backend/public/team.html` | The team page, with its script in `team.ts` |
-| `tip-page/` | The one-page tip maker from before the sprint, at `/tip-page` on the stand-in backend |
-| **Website** | |
-| `website/` | Cort's public website, served at `/website/`: the home page (plain HTML) and the built Book a demo page |
-| `website-demo/` | Source of the Book a demo page: React, Tailwind and a [shadcn/ui](https://ui.shadcn.com) form (react-hook-form and zod). `npm run build:website` builds it into `website/` |
-
-**Stack:** TypeScript end to end, on Node.js 22, which runs it directly: the bot, the backend, the model's predictions and tips, the tests, and the pages' scripts. The server strips the types from page scripts as it sends them to the browser, so there is no build step. `npm run typecheck` checks the Node code and the browser code. Only training is Python. The web server, the SQLite database, the tests and the security checks use only what comes with Node.js. Outside packages: [Baileys](https://github.com/WhiskeySockets/Baileys) to connect to WhatsApp, and [qrcode](https://github.com/soldair/node-qrcode) to draw the QR code. The Book a demo page is TypeScript too, with React, Tailwind CSS and shadcn/ui; it is built ahead of time, so running the bot needs none of them. To change it: `npm --prefix website-demo install`, then `npm run build:website`. The price model is trained in Python with [scikit-learn](https://scikit-learn.org) and NumPy. Python is needed only to retrain it: `pip install scikit-learn numpy`, then `python model/train.py`.
-
-**Safety**
-- Nobody is added unless they send `JOIN`. `STOP` deletes their number.
-- The team page shows "Family 1", "Family 2", never phone numbers.
-- The bot and the backend check each other with keys. Keys stay in `.env`, and the WhatsApp login stays in `data/`. Neither is uploaded.
-- With Meta, incoming messages must carry WhatsApp's signature, or they are refused.
-- With Baileys, the bot ignores groups, status updates and its own messages, and waits 3 seconds between families when sending tips.
-- Made-up prices are labelled, kept apart from real ones, and blocked from real families.
+The tests cover the tip rules, the match between the Python and TypeScript model, the bot's conversations and the stand-in backend.
 
 ## What was built during the sprint
 
 The sprint began on Monday 14 December 2026 at 4:00 PM.
 
-**Before the sprint:** the idea and research, the prediction test, the tip rules (`model/rules.ts`, JavaScript then), and a one-page tip maker (`tip-page/index.html`) that only made text to copy.
+**Before the sprint:** the idea and research, the prediction test, the first tip rules (JavaScript then), and a one-page tip maker (`tip-page/`) that only made text to copy.
 
-**During the sprint:** everything in `bot/` and `stand-in-backend/`, and `BACKEND-CONTRACT.md`:
-- the WhatsApp bot, with joining, leaving, tips and replies
-- two ways to reach WhatsApp: Baileys (scan a QR code) and Meta's Cloud API
-- the contract between the bot and the backend, with a client and a working stand-in
-- the price model: a neural network, pre-trained on all Nigerian markets, fine-tuned on recent prices, tested year by year
-- a live naira-to-dollar feed from the Central Bank of Nigeria, so rice can be predicted every month
-- saved weekly prices, so last week, four weeks ago and each month's history fill in by themselves
-- sending to all families, with retries only for the ones that failed
-- counts of who was helped and who changed what they bought
-- the team page with sign-in, the test phone, and the automatic tests
-- everything written in TypeScript
+**During the sprint:**
+
+- The WhatsApp bot, with joining, leaving, tips and replies
+- Two ways to reach WhatsApp: Baileys and Meta's Cloud API
+- The bot-to-backend contract, with a client and a working stand-in
+- The neural network price model, tested year by year
+- The live naira-to-dollar feed from the Central Bank of Nigeria
+- Saved weekly prices, so past weeks and months fill in by themselves
+- Sending to all families, with retries for failures only
+- Counts of who was helped and who changed what they bought
+- The team page with sign-in, the test phone and automatic tests
+- The public website, demo booking and invitations
+- The optional AI tip writer
+- The move to TypeScript
 
 ## AI tools we used
 
-- **Claude Code** (Anthropic): wrote most of the code, the tests and this README, and helped with research.
+- **Claude Code** (Anthropic): wrote most of the code and tests, and helped with research.
+- **Claude** (Anthropic): helped write this README.
+- **Inside the product:** the optional tip writer uses `gpt-oss-120b` on Groq.
 
 ## Honest limits
 
 - No family has received a real tip yet.
-- The real backend is not built yet. The stand-in does its job until then.
-- Baileys is not approved by WhatsApp, so WhatsApp could block the bot's number. Meta's Cloud API is the safe choice for real use.
-- With Baileys, the bot reached WhatsApp and showed a real QR code, but no number has been linked yet. The Meta connection is tested only against a stand-in.
-- "Usual" prices come from a World Bank average for the South South region, not from Calabar itself.
-- Early in a month, rice's prediction uses that month's exchange rate so far (a few days), not the full month's average the model learned from. The CBN shows only about the last two years, so the backend's own saved file is the long history.
-- Beans, yam and onions have no Calabar price history yet. The model's test is on other Nigerian markets, mostly the South South, South East and South West, not Calabar itself.
-- The model is sure about garri mostly from November to March. With the 90% bar it predicts garri less often (31 times in the test, against 74 at 80%). In other weeks families get a swap or another tip instead.
-- Rice's 86% leans on the 2023 devaluation year (see above).
+- Baileys is not approved by WhatsApp, so the bot's number could be blocked. Meta's Cloud API is the safer choice for real use.
+- "Usual" prices come from a World Bank South South average, not from Calabar itself.
+- Beans, yam and onions have no Calabar price history yet. The model was tested on other Nigerian markets.
+- The model is sure about garri mostly from November to March.
+- Early in a month, rice uses that month's exchange rate so far, not the full average.
 
-## Next
+## Next steps
 
-Test with 5 to 10 Calabar families. The goal is that at least half say a tip changed something they bought. To add another city, the team needs its market prices and its usual rice-to-garri price.
+1. Test with 5 to 10 Calabar families. The goal is that at least half say a tip changed something they bought.
+2. Collect weekly Calabar prices, then fine-tune the model at 24 months.
+3. Build the production backend.
+4. Add the option for families to choose which day of the week they want their tip.
