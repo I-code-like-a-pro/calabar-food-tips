@@ -203,9 +203,8 @@ a:hover { color: var(--teal-ink); }
   background: #fff; border-radius: 4px 16px 16px 16px; font-size: 0.8rem; line-height: 1.4; color: var(--ink-2);
   box-shadow: 0 1px 1px rgba(10, 10, 10, 0.06);
 }
-.bubble p { margin: 0 0 6px; }
-.bubble p:last-of-type { margin-bottom: 0; }
-.bubble-me { margin-left: auto; max-width: 40%; background: var(--teal-pale); border-radius: 16px 4px 16px 16px; padding-bottom: 16px; font-weight: 500; }
+.bubble-next { margin-top: -6px; border-radius: 16px; }
+.bubble-me { margin-left: auto; max-width: 75%; background: var(--teal-pale); border-radius: 16px 4px 16px 16px; margin-top: 14px; margin-bottom: 14px; }
 .bubble-time { position: absolute; right: 10px; bottom: 4px; font-size: 0.62rem; color: var(--muted); font-weight: 400; }
 
 .float-chip {
@@ -350,7 +349,7 @@ a:hover { color: var(--teal-ink); }
   .hero-grid { grid-template-columns: 1.15fr 1fr; gap: 48px; }
   .actions .btn { flex: 0 0 auto; }
   .hero-visual { padding: 0; }
-  .float-chip { left: -24px; top: auto; bottom: 90px; }
+  .float-chip { left: -36px; top: -22px; bottom: auto; }
   .band { padding: 88px 0 8px; }
   .bento { gap: 16px; }
   .pain { grid-template-columns: repeat(3, 1fr); }
