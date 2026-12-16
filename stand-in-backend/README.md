@@ -62,6 +62,8 @@ const text = fullMessage(tip, '16 December 2026', false); // true = label as exa
 - `tip.why` and `tip.checks` are for the team page. Never send them.
 - `book.status()` gives the latest rate, or the problem, for the team page.
 
+**AI wording (optional):** `tip-writer/` rewords the tip with a Hugging Face model once `HF_TOKEN` and `HF_MODEL` are set. It keeps every price and falls back to the fixed wording on any problem. See [tip-writer/README.md](tip-writer/README.md).
+
 `src/tips.ts` shows all of it: saving prices, filling in history, catching typing mistakes, approval, sending with retries.
 
 ## Files you need
@@ -72,6 +74,7 @@ const text = fullMessage(tip, '16 December 2026', false); // true = label as exa
 | `src/start.ts` | Routes: the six `/bot/...` calls, the team page API (`/api/...`), the demo form (`/api/book-demo`), and starting the rate feed |
 | `src/tips.ts` | Weekly prices, monthly history, the tip, approval, sending with retries, counts |
 | `src/bookings.ts` | Demo bookings: checks the phone number, and sends one invitation when a person presses the button |
+| `tip-writer/` | The optional AI tip writer: your Hugging Face key and model go in `.env`, the instruction in `prompt.md` |
 | `src/db.ts` | The SQLite tables. A good start for your own schema |
 | `public/team.html`, `public/team.ts` | The team page |
 | `test/stand-in.test.ts` | The tests. "The contract over HTTP" shows every answer your backend must give |

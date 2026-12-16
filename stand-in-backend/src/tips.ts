@@ -5,6 +5,7 @@ import { many, one, run, together, type Db, type Family, type PriceRow, type Tip
 import type { Config } from '../../bot/src/config.ts';
 import type { WhatsApp } from '../../bot/src/whatsapp.ts';
 import { errorText } from '../../bot/src/http.ts';
+import { writeTip, writerSettings, type WriterSettings } from '../tip-writer/writer.ts';
 
 export const FOODS = ['Rice', 'Garri', 'Beans', 'Yam', 'Onions'] as const;
 export type Food = typeof FOODS[number];
@@ -106,6 +107,33 @@ export interface TipView {
   why: string;
   message: string;
   warnings: string[];
+  // Who worded the tip: the fixed rules, the AI, or the rules while the AI is still writing.
+  writer: 'rules' | 'ai' | 'ai-writing';
+}
+
+// The AI tip writer (tip-writer/). Off until HF_TOKEN and HF_MODEL are set.
+let writer: WriterSettings | null = writerSettings();
+let writeFn: typeof writeTip = writeTip;
+export function useWriter(settings: WriterSettings | null, fn: typeof writeTip = writeTip): void { writer = settings; writeFn = fn; wordings.clear(); }
+// AI wordings, keyed by the fixed wording they replace. null = the AI failed, so keep the fixed wording.
+const wordings = new Map<string, string | null>();
+// AI wordings still being written, so each tip is asked for only once.
+const writing = new Map<string, Promise<string | null>>();
+// For the tests: wait until every AI wording that has started is done.
+export const aiDone = () => Promise.all(writing.values());
+
+// The AI's wording if it is ready, null if the AI is off or failed, undefined while it is still writing.
+// The wording is kept, so the text a person checks is the text that is sent.
+function aiWording(decided: rules.Decided): string | null | undefined {
+  if (!writer) return null;
+  if (wordings.has(decided.message)) return wordings.get(decided.message);
+  if (!writing.has(decided.message)) {
+    if (wordings.size > 200) wordings.clear();
+    const pending = writeFn({ kind: decided.kind, message: decided.message, why: decided.why }, writer);
+    writing.set(decided.message, pending);
+    pending.then(text => { wordings.set(decided.message, text); writing.delete(decided.message); });
+  }
+  return undefined;
 }
 
 export interface WeekView {
@@ -138,10 +166,12 @@ export function weekView(db: Db, example: boolean, now: Date = new Date()): Week
     const at = (food: Food, slot: number) => rows.find(r => r.food === food && r.slot === slot) || {};
     const months = history(db, week, example);
     const decided = rules.decideTip(FOODS.map(name => ({ name, a: at(name, 0), b: at(name, 1), last: lastWeek[name], month: lastMonth[name], history: months[name] })), markets, { ...rules.SETTINGS, rates: rateMonths() });
+    const ai = sent ? null : aiWording(decided);
     tip = {
       kind: decided.kind, checks: decided.checks, why: decided.why,
-      message: sent ? sent.message : rules.fullMessage(decided, longDate(now), example),
-      warnings: warnings(rows, lastWeek)
+      message: sent ? sent.message : rules.fullMessage({ message: ai || decided.message }, longDate(now), example),
+      warnings: warnings(rows, lastWeek),
+      writer: ai ? 'ai' : ai === undefined ? 'ai-writing' : 'rules'
     };
   }
   return { week, rows, lastWeek, lastMonth, tip, sentAt: sent?.sent_at || null };
@@ -163,6 +193,7 @@ export async function sendTip(db: Db, whatsapp: Pick<WhatsApp, 'sendTip'>, confi
   if (example && !config.examplesAllowed) throw new UserError('Example prices cannot be sent to real families.');
   const view = weekView(db, example, now);
   if (!view.tip) throw new UserError('Enter and save this week’s prices first.');
+  if (view.tip.writer === 'ai-writing') throw new UserError('The AI is still wording the tip. Wait a few seconds, then read it again.');
   if (message !== view.tip.message) throw new UserError('The tip has changed since you checked it. Read it again.');
   if (sendingNow) throw new UserError('The tip is already being sent.');
   const families = many<Family>(db, `SELECT f.* FROM families f WHERE f.phone IS NOT NULL AND NOT EXISTS (

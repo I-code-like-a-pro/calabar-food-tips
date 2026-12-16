@@ -93,7 +93,11 @@ function showTip(s: State): void {
   $('checks').innerHTML = tip.checks.map(c => `<p class="${c.hit ? 'hit' : c.unsure ? 'unsure' : ''}"><b>${safe(c.name)}</b><span>${safe(c.text)}</span></p>`).join('');
   $('rate').textContent = rateLine(s.rate);
   $('message').innerHTML = bold(tip.message);
-  $('why').textContent = tip.why;
+  $('why').textContent = tip.why + ({
+    ai: ' Worded by the AI tip writer: check it says the same as the reason.',
+    'ai-writing': ' The AI tip writer is wording this tip. It will change in a few seconds.',
+    rules: ''
+  } as const)[tip.writer];
   input('checked').checked = false;
   button('send').disabled = true;
   $('send').textContent = s.sentAt ? 'Send to families who missed it' : 'Send to families';
@@ -214,6 +218,11 @@ setInterval(async () => {
     if (busy || fresh.example !== example || !state) return;
     state.families = fresh.families; state.tips = fresh.tips;
     showResults(state);
+    // The AI has finished wording the tip: show its wording (the person must tick "checked" again).
+    if (state.tip?.writer === 'ai-writing' && fresh.tip && fresh.tip.writer !== 'ai-writing' && !unsaved) {
+      state.tip = fresh.tip;
+      showTip(state);
+    }
     await loadBookings();
   } catch { /* try again next time */ }
 }, 4000);

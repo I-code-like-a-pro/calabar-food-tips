@@ -14,6 +14,7 @@ import * as tips from '../src/tips.ts';
 import * as bookings from '../src/bookings.ts';
 import { addressFor } from '../../bot/src/whatsapp.ts';
 import { RateBook, type RateStatus } from '../../model/rates.ts';
+import { checkWording, writerSettings } from '../tip-writer/writer.ts';
 
 const NOW = new Date('2026-12-16T10:00:00Z'); // a Wednesday
 const BACKEND_KEY = 'backend-key-at-least-20-characters';
@@ -297,4 +298,45 @@ test('rice is predicted only once the exchange-rate feed has this month, and the
   assert.doesNotMatch(riceCheck(), /naira-to-dollar/, 'with the CBN rate, rice is judged by the model');
   const state = await fed.extra.api['GET /api/state']({ url: new URL('http://x/api/state'), body: {} }) as { rate: RateStatus };
   assert.equal(state.rate.month, '2026-12'); assert.equal(state.rate.nairaPerDollar, 1398.68); assert.equal(state.rate.lastDay, '2026-12-15');
+});
+
+test('the AI tip writer is off without a key, and its wording must keep the facts', () => {
+  assert.equal(writerSettings({}), null, 'no HF_TOKEN and HF_MODEL: the fixed wording is used');
+  assert.equal(writerSettings({ HF_TOKEN: 'hf_x', HF_MODEL: 'some/model' })?.url, 'https://router.huggingface.co/v1/chat/completions');
+  const market = { kind: 'market', message: '*Rice is ₦500 less per kg at Watt Market.*', why: '' };
+  assert.equal(checkWording(market, ' "Rice costs ₦500 less per kg at *Watt Market* this week." '), 'Rice costs ₦500 less per kg at *Watt Market* this week.');
+  assert.equal(checkWording(market, 'Rice is cheaper at Watt Market.'), null, 'a dropped price is refused');
+  assert.equal(checkWording(market, 'Rice is ₦500 less at Watt Market. Stock up now!'), null, '"stock up" is refused');
+  assert.equal(checkWording(market, 'x'.repeat(401) + '₦500'), null, 'too long is refused');
+  const predict = { kind: 'predict', message: 'Garri will likely cost more. It was right 9 times in 10 before, so it can be wrong.', why: '' };
+  assert.equal(checkWording(predict, 'Garri will likely cost more. Right 9 times in 10.'), null, 'a prediction must say it can be wrong');
+  assert.ok(checkWording(predict, 'Garri may soon cost more. Our model was right 9 times in 10, but it can be wrong.'));
+});
+
+test('the AI wording shows on the team page once ready, is what gets sent, and the fixed wording is kept if the AI fails', async () => {
+  try {
+    const db = setUp();
+    await join(db, '1');
+    const fixed = tips.weekView(db, false, NOW).tip!.message;
+    tips.useWriter({ token: 'hf_x', model: 'some/model', url: 'http://x', timeoutMs: 1000 }, async facts => `Reworded: ${facts.message}`);
+    assert.equal(tips.weekView(db, false, NOW).tip!.writer, 'ai-writing');
+    await assert.rejects(send(db), /still wording/);
+    await tips.aiDone();
+    const view = tips.weekView(db, false, NOW).tip!;
+    assert.equal(view.writer, 'ai');
+    assert.match(view.message, /Reworded:/);
+    assert.match(view.message, /Did this help\? Reply YES or NO\./, 'the date line and the YES/NO question stay');
+    assert.equal((await send(db)).sent, 1);
+    assert.match(one<{ message: string }>(db, 'SELECT message FROM tips')!.message, /Reworded:/, 'the wording the person checked is the one sent');
+
+    const other = setUp();
+    tips.useWriter({ token: 'hf_x', model: 'some/model', url: 'http://x', timeoutMs: 1000 }, async () => null);
+    tips.weekView(other, false, NOW);
+    await tips.aiDone();
+    const kept = tips.weekView(other, false, NOW).tip!;
+    assert.equal(kept.writer, 'rules');
+    assert.equal(kept.message, fixed);
+  } finally {
+    tips.useWriter(null);
+  }
 });
