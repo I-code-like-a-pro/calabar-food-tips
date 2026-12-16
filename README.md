@@ -402,9 +402,10 @@ The sprint began on Monday 14 December 2026 at 4:00 PM.
 
 ## AI tools we used
 
-- **Claude Code** (Anthropic): wrote most of the code and tests, and helped with research.
+- **Claude Code** (Anthropic): wrote most of the code and tests, helped with research, and edited the demo video.
 - **Claude** (Anthropic): helped write this README.
-- **Inside the product:** the optional tip writer uses `gpt-oss-120b` on Groq.
+- **Inside the product:** the optional tip writer uses `gpt-oss-120b` on Groq. It words each week's tip warmly; it may not change any fact, and a person checks every tip before it is sent.
+- **Higgsfield:** the people scenes at the start of the demo video (the mother at the market) are AI-generated. Everything else in the video is the real, working product.
 
 ## Honest limits
 
