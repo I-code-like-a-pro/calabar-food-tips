@@ -18,20 +18,20 @@ Food prices in Cross River State rose about 16% in the year to October 2026 ([Na
 4. Families get it on WhatsApp, and reply YES or NO.
 5. The team page counts who it helped, and who bought something different because of it.
 
-**Sure, or swap.** Predictions come from a small neural network. It is pre-trained on 17,000 months of surveyed prices from 74 Nigerian markets (World Bank), and fine-tuned on Calabar's own prices once we have 24 months of them. It predicts whether a food will cost more 3 months from now. We start with the food it predicts best, and it predicts only when it was right at least 80% of the time before and is at least 80% sure now. Tested year by year on southern markets, using only data from before each year, it was right **68 of 74 times (91%) for garri** when sure. Rice is mostly imported, so its version of the model also sees how the naira moved against the US dollar: with it, rice was right **72 of 87 times (83%)**; without it, the model was almost never sure about rice. Rice needs the current month's exchange rate, so the bot fetches it by itself from the Central Bank of Nigeria every 6 hours (see below). When there is nothing to predict, families get another tip: a swap, a cheaper market, a warning about a sharp rise, or "buy as normal".
+**Sure, or swap.** Predictions come from a small neural network. It is pre-trained on 17,000 months of surveyed prices from 74 Nigerian markets (World Bank), and fine-tuned on Calabar's own prices once we have 24 months of them. It predicts whether a food will cost more 3 months from now. We start with the food it predicts best, and it predicts only when it was right at least 80% of the time before and is at least 80% sure now. Tested year by year on southern markets, using only data from before each year, it was right **68 of 74 times (91%) for garri** when sure. Rice is mostly imported, so its version of the model also sees how the naira moved against the US dollar: with it, rice was right **72 of 87 times (83%)**; without it, the model was almost never sure about rice. Rice needs the current month's exchange rate, so the backend fetches it from the Central Bank of Nigeria every 6 hours (see below). When there is nothing to predict, families get another tip: a swap, a cheaper market, a warning about a sharp rise, or "buy as normal".
 
 **Why only garri and rice get predictions.** A wrong prediction can make a struggling family spend money they did not need to spend, so the model predicts a food only when it has proved itself on that food: right at least 80% of the time before. Of the major foods we tested, only garri and rice passed.
 
 | Food | Right when the model was sure | Predicted? |
 |---|---|---|
 | Garri | 68 of 74 (91%) | Yes. It does best, so we start with it |
-| Rice | 72 of 87 (83%) | Yes. It uses the naira-to-dollar rate, which the bot fetches by itself |
+| Rice | 72 of 87 (83%) | Yes. It uses the naira-to-dollar rate, which the backend fetches |
 | Beans | 55% | No. The price data is noisy and comes only from markets in the north-east |
 | Yam | 3 of 3 | No. Too few tries to trust |
 
 The other foods still get the simple tips each week (a cheaper market, or a warning that the price jumped), because those compare this week's prices and do not guess the future. Beans, yam and other foods will get predictions once we have enough good price data, such as Calabar's own market prices, for them to pass 80% too.
 
-**The exchange rate for rice.** Every 6 hours the bot asks the Central Bank of Nigeria for its official dollar rate (the NFEM market's weighted average for each working day) and keeps every day in `data/ngn-usd-daily.json`, so the history keeps growing. The model uses each month's average. We checked the CBN's averages against the World Bank figures the model was trained on: for every month from December 2024 to August 2026 they are within 0.25% of each other. If the CBN cannot be reached, the bot keeps the rates it already has and the team page says so. The team page shows the latest rate under the tip. To fetch it by hand: `npm run rates`.
+**The exchange rate for rice.** Every 6 hours the backend asks the Central Bank of Nigeria for its official dollar rate (the NFEM market's weighted average for each working day) and keeps every day in `data/ngn-usd-daily.json`, so the history keeps growing. The model uses each month's average. We checked the CBN's averages against the World Bank figures the model was trained on: for every month from December 2024 to August 2026 they are within 0.25% of each other. The bot plays no part: its only job is sending and receiving WhatsApp messages. If the CBN cannot be reached, the backend keeps the rates it already has and the team page says so. The team page shows the latest rate under the tip. To fetch it by hand: `npm run rates`.
 
 **What families can send:** `JOIN`, `TIP`, `YES`, `NO`, `HELP`, `STOP`.
 
@@ -138,7 +138,7 @@ The sprint began on Monday 14 December 2026 at 4:00 PM.
 - Baileys is not approved by WhatsApp, so WhatsApp could block the bot's number. Meta's Cloud API is the safe choice for real use.
 - With Baileys, the bot reached WhatsApp and showed a real QR code, but no number has been linked yet. The Meta connection is tested only against a stand-in.
 - "Usual" prices come from a World Bank average for the South South region, not from Calabar itself.
-- Early in a month, rice's prediction uses that month's exchange rate so far (a few days), not the full month's average the model learned from. The CBN shows only about the last two years, so the bot's own saved file is the long history.
+- Early in a month, rice's prediction uses that month's exchange rate so far (a few days), not the full month's average the model learned from. The CBN shows only about the last two years, so the backend's own saved file is the long history.
 - Beans, yam and onions have no Calabar price history yet. The model's test is on other Nigerian markets, mostly the South South, South East and South West, not Calabar itself.
 - The model is sure about garri mostly from November to March. In other months it often says nothing, and families get a swap instead.
 

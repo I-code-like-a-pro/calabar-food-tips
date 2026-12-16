@@ -62,7 +62,7 @@ test('a family joins, gets the tip, answers and leaves, through the bot and the 
 
 test('the contract over HTTP: the bot’s client and the stand-in agree', async () => {
   const db = setUp();
-  const { extra } = start(config({ backendKey: BACKEND_KEY }), createTest(), db);
+  const { extra } = start(config({ backendKey: BACKEND_KEY }), createTest(), db, new RateBook());
   const server = createApp(config({ backendKey: BACKEND_KEY }), createTest(), createStandIn(db), extra);
   await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -188,7 +188,7 @@ test('the team page needs the password, and never shows phone numbers', async ()
   const db = setUp();
   await join(db, '2348001234567');
   const whatsapp = createTest();
-  const { backend, extra } = start(LIVE, whatsapp, db);
+  const { backend, extra } = start(LIVE, whatsapp, db, new RateBook());
   const server = createApp(LIVE, whatsapp, backend, extra);
   await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -241,7 +241,7 @@ test('demo bookings: saved from the website, invited only when a person presses 
 
 test('the website, the model and the booking form are open to all; invitations need the password', async () => {
   const db = setUp(null), whatsapp = createTest();
-  const { backend, extra } = start(LIVE, whatsapp, db);
+  const { backend, extra } = start(LIVE, whatsapp, db, new RateBook());
   const server = createApp(LIVE, whatsapp, backend, extra);
   await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -286,7 +286,7 @@ test('rice is predicted only once the exchange-rate feed has this month, and the
   tips.savePrices(db, riceOnly, NOW);
   const riceCheck = () => tips.weekView(db, false, NOW).tip!.checks.find(c => c.name === 'Prediction')!.text;
 
-  const { extra } = start(TEST, createTest(), db);
+  const { extra } = start(TEST, createTest(), db, new RateBook());
   assert.match(riceCheck(), /naira-to-dollar rate to predict rice/, 'no feed: rice waits for the rate');
   const empty = await extra.api['GET /api/state']({ url: new URL('http://x/api/state'), body: {} }) as { rate: RateStatus };
   assert.equal(empty.rate.month, null);

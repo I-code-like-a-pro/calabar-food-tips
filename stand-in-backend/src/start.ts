@@ -70,10 +70,17 @@ export function teamRoutes(config: Config, db: Db, whatsapp: WhatsApp, rates: Ra
   };
 }
 
-// rates: the CBN exchange rates for rice's predictions. main.ts passes one that it keeps up to date; tests pass none.
-export function start(config: Config, whatsapp: WhatsApp, db: Db = openDb(config.dataDir, config.mode), rates: RateBook = new RateBook()) {
+// rates: the naira-to-dollar rate for rice's predictions. The backend fetches it from the Central Bank of Nigeria
+// every 6 hours, not the bot: the bot only sends and receives WhatsApp messages. Tests pass their own, so they stay offline.
+export function start(config: Config, whatsapp: WhatsApp, db: Db = openDb(config.dataDir, config.mode), rates?: RateBook) {
   const backend = createStandIn(db);
-  tips.useRates(() => rates.months());
+  let stopRates = () => {};
+  if (!rates) {
+    rates = new RateBook(path.join(config.dataDir, 'ngn-usd-daily.json'));
+    stopRates = rates.start();
+  }
+  const book = rates;
+  tips.useRates(() => book.months());
   const extra: Extra = {
     files: {
       '/': path.join(PUBLIC, 'team.html'),
@@ -82,11 +89,11 @@ export function start(config: Config, whatsapp: WhatsApp, db: Db = openDb(config
       '/tip-page': path.join(import.meta.dirname, '..', '..', 'tip-page', 'index.html'),
       '/tip-page.js': path.join(import.meta.dirname, '..', '..', 'tip-page', 'tip.ts'),
     },
-    api: teamRoutes(config, db, whatsapp, rates),
+    api: teamRoutes(config, db, whatsapp, book),
     keyApi: { key: config.backendKey, routes: contractRoutes(backend) },
     // The website's "Book a demo" form. Anyone can send it, so the server limits how often.
     publicApi: { 'POST /api/book-demo': ({ body }) => bookings.book(db, body) },
     isUserError: error => error instanceof tips.UserError
   };
-  return { backend, extra, db, close: () => db.close() };
+  return { backend, extra, db, close: () => { stopRates(); db.close(); } };
 }

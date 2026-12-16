@@ -5,7 +5,7 @@
 // December 2024 to August 2026), so the model sees the same kind of number it learned from.
 //
 // The CBN only shows about the last two years, so every day fetched is kept in a file and the history grows.
-// Use: const book = new RateBook('data/ngn-usd-daily.json'); book.start();
+// The backend runs this, not the bot. Use: const book = new RateBook('data/ngn-usd-daily.json'); book.start();
 //      decideTip(foods, markets, { ...SETTINGS, rates: book.months() })
 import fs from 'node:fs';
 import path from 'node:path';
