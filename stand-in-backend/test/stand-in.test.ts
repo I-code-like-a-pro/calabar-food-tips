@@ -304,8 +304,8 @@ test('the AI tip writer is off without a key, and its wording must keep the fact
   assert.equal(writerSettings({}), null, 'no GROQ_API_KEY: the fixed wording is used');
   const groq = writerSettings({ GROQ_API_KEY: 'gsk_x' })!;
   assert.equal(groq.url, 'https://api.groq.com/openai/v1/chat/completions');
-  assert.equal(groq.model, 'openai/gpt-oss-20b', 'a sensible model when GROQ_MODEL is empty');
-  assert.equal(writerSettings({ GROQ_API_KEY: 'gsk_x', GROQ_MODEL: 'openai/gpt-oss-120b' })!.model, 'openai/gpt-oss-120b');
+  assert.equal(groq.model, 'openai/gpt-oss-120b', 'a sensible model when GROQ_MODEL is empty');
+  assert.equal(writerSettings({ GROQ_API_KEY: 'gsk_x', GROQ_MODEL: 'openai/gpt-oss-20b' })!.model, 'openai/gpt-oss-20b');
   // GPT-OSS thinks first: low effort, thinking left out of the reply, and room for it. Other models get neither setting.
   const facts = { kind: 'predict', message: 'Garri will likely cost more.', why: 'x' };
   const thinking = requestBody(facts, 'openai/gpt-oss-20b', 'hint') as Record<string, unknown>;

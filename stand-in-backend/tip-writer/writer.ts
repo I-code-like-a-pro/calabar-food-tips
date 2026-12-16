@@ -8,7 +8,7 @@ export interface WriterSettings { token: string; model: string; url: string; tim
 export interface TipFacts { kind: string; message: string; why: string }
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
-export const DEFAULT_MODEL = 'openai/gpt-oss-20b';
+export const DEFAULT_MODEL = 'openai/gpt-oss-120b';
 const PROMPT = fs.readFileSync(new URL('./prompt.md', import.meta.url), 'utf8');
 const MAX_LENGTH = 450;
 const BANNED = [/stock\s*up/i, /guarantee/i, /\bwill definitely\b/i, /https?:\/\//i];

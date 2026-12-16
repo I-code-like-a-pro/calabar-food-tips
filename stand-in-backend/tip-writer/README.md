@@ -12,7 +12,7 @@ It is **off** until you add a Groq key. While it is off, tips use the fixed word
 
 ```
 GROQ_API_KEY=
-# Optional. Empty = openai/gpt-oss-20b (fast and cheap). openai/gpt-oss-120b writes a little better.
+# Optional. Empty = openai/gpt-oss-120b (free on Groq's free plan: 10 requests a minute, 100 a day).
 GROQ_MODEL=
 ```
 
