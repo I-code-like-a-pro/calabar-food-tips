@@ -129,8 +129,7 @@ The sprint began on Monday 14 December 2026 at 4:00 PM.
 
 ## AI tools we used
 
-- **Claude Code** (Anthropic): wrote most of the code, the tests and this README, and helped with research and the demo video.
-- **Higgsfield**: made the people scenes and the voice in the demo video.
+- **Claude Code** (Anthropic): wrote most of the code, the tests and this README, and helped with research.
 
 ## Honest limits
 

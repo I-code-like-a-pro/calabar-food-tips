@@ -2,10 +2,11 @@
 .env
 data/
 node_modules/
-# Large video files
+# Only code goes in the repo: no videos, audio, PDFs or demo video files
 *.mp4
 *.mp3
-# Out-of-date notes (the README, TEAM-BRIEF and WIRING are current)
+*.pdf
+demo-video/
 DEMO-VIDEO.md
 # Personal Claude settings
 .claude/settings.local.json

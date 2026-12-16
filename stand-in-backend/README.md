@@ -84,7 +84,7 @@ const text = fullMessage(tip, '16 December 2026', false); // true = label as exa
 | `../bot/src/backend.ts` | The bot's side of the contract: the `Backend` type and the HTTP client |
 | `../.env.example` | Every setting, explained |
 
-**You can ignore:** `website/`, `website-demo/`, `demo-video/`, `tip-page/`, `model/train.py`, `model/prediction-test/`,
+**You can ignore:** `website/`, `website-demo/`, `tip-page/`, `model/train.py`, `model/prediction-test/`,
 and the rest of `bot/src/` (WhatsApp, Baileys, the test phone).
 
 ## Run and test
