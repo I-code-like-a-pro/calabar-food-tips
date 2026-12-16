@@ -78,8 +78,11 @@ To connect real WhatsApp, follow [WIRING.md](WIRING.md). The simplest way is Bai
 | `stand-in-backend/src/standin.ts` | The six contract calls, kept in SQLite |
 | `stand-in-backend/src/tips.ts` | Weekly prices, checks for typing mistakes, sending with retries |
 | `stand-in-backend/public/team.html` | The team page |
+| **Website** | |
+| `website/` | Cort's public website, served at `/website/`: the home page (plain HTML) and the built Book a demo page |
+| `website-demo/` | Source of the Book a demo page: React, Tailwind and a [shadcn/ui](https://ui.shadcn.com) form (react-hook-form and zod). `npm run build:website` builds it into `website/` |
 
-**Stack:** TypeScript on Node.js 22, which runs it directly. The web server, the SQLite database, the tests and the security checks use only what comes with Node.js. Outside packages: [Baileys](https://github.com/WhiskeySockets/Baileys) to connect to WhatsApp, and [qrcode](https://github.com/soldair/node-qrcode) to draw the QR code. TypeScript checks the types with `npm run typecheck`. The price model is trained in Python with [scikit-learn](https://scikit-learn.org) and NumPy. Python is needed only to retrain it: `pip install scikit-learn numpy`, then `python model/train.py`.
+**Stack:** TypeScript on Node.js 22, which runs it directly. The web server, the SQLite database, the tests and the security checks use only what comes with Node.js. Outside packages: [Baileys](https://github.com/WhiskeySockets/Baileys) to connect to WhatsApp, and [qrcode](https://github.com/soldair/node-qrcode) to draw the QR code. TypeScript checks the types with `npm run typecheck`. The Book a demo page uses React, Tailwind CSS and shadcn/ui; it is built ahead of time, so running the bot needs none of them. To change it: `npm --prefix website-demo install`, then `npm run build:website`. The price model is trained in Python with [scikit-learn](https://scikit-learn.org) and NumPy. Python is needed only to retrain it: `pip install scikit-learn numpy`, then `python model/train.py`.
 
 **Safety**
 - Nobody is added unless they send `JOIN`. `STOP` deletes their number.

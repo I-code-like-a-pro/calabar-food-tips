@@ -10,7 +10,8 @@
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning bot/src/main.ts",
     "test": "node model/test.js && node --disable-warning=ExperimentalWarning --test bot/test/bot.test.ts stand-in-backend/test/stand-in.test.ts",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "build:website": "npm --prefix website-demo run build"
   },
   "dependencies": {
     "baileys": "7.2.2",

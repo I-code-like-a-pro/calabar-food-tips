@@ -6,8 +6,9 @@
   <title>Book a demo of Cort</title>
   <meta name="description" content="Book a demo of Cort, the free weekly WhatsApp food tip for families in Calabar.">
   <meta name="theme-color" content="#000000">
-  <link rel="stylesheet" href="style.css">
-  <script src="demo.js" defer></script>
+  <!-- Built from website-demo/ (React, Tailwind and shadcn/ui). Edit there, then run: npm run build:website -->
+  <script type="module" crossorigin src="./demo.js"></script>
+  <link rel="stylesheet" crossorigin href="./demo.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -27,45 +28,8 @@
   </header>
 
   <main id="main" class="demo-main">
-    <div class="wrap demo-grid">
-      <div class="demo-intro">
-        <h1>Book a demo</h1>
-        <p class="lead">Fill in your name and phone number. We will message you on WhatsApp and show you how Cort works.</p>
-
-        <div class="food-card" aria-labelledby="food-title">
-          <h2 id="food-title" class="food-title">Which food we predict</h2>
-          <div id="food" aria-live="polite">
-            <p class="food-loading">Checking which food we predict best&hellip;</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="form-card">
-        <form id="demo-form" novalidate>
-          <div class="field">
-            <label for="name">Your name</label>
-            <input id="name" name="name" type="text" autocomplete="name" required minlength="2" maxlength="80" aria-describedby="name-error">
-            <p id="name-error" class="field-error" aria-live="polite"></p>
-          </div>
-
-          <div class="field">
-            <label for="phone">Phone number</label>
-            <p id="phone-hint" class="hint">Your WhatsApp number, for example 0803 123 4567</p>
-            <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" aria-describedby="phone-hint phone-error">
-            <p id="phone-error" class="field-error" aria-live="polite"></p>
-          </div>
-
-          <p class="consent">We'll send you a WhatsApp message about Cort. Reply STOP at any time and we delete your number.</p>
-
-          <button id="submit" class="btn btn-big btn-block" type="submit">Book my demo</button>
-          <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
-        </form>
-
-        <div id="thanks" class="thanks" tabindex="-1" hidden>
-          <h2 id="thanks-text">Thanks. We'll message you on WhatsApp soon.</h2>
-          <p><a href="index.html">Back to the home page</a></p>
-        </div>
-      </div>
+    <div id="root" class="wrap demo-grid">
+      <noscript><p class="form-status is-error">Please turn on JavaScript to book a demo.</p></noscript>
     </div>
   </main>
 
