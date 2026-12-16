@@ -53,7 +53,7 @@ Our WhatsApp number is already live and linked. Families can join straight away 
 
 The rules are checked in this order, and each family gets one tip.
 
-**Families can send:** `JOIN`, `TIP`, `YES`, `NO`, `1`, `2`, `HELP`, `STOP`. When joining, they can also choose the day of the week they want their weekly tip (for example `JOIN MON` or `JOIN FRIDAY`). After YES, `1` means "I bought something different" and `2` means "I did not".
+**Families can send:** `JOIN`, `TIP`, `YES`, `NO`, `1`, `2`, `HELP`, `STOP`. After YES, `1` means "I bought something different" and `2` means "I did not".
 
 **It can work anywhere.** Another city needs its own market names, weekly prices and usual rice-to-garri price. The prediction model learned from Nigerian prices, so another country would need its own training data.
 
@@ -77,7 +77,7 @@ The app starts in **test mode**, which sends no real messages.
 
 **Try the full loop:**
 
-1. Open the pretend phone, press "Hi", then "JOIN" (or "JOIN MON").
+1. Open the pretend phone, press "Hi", then "JOIN".
 2. Open the team page and load the example prices, or enter your own.
 3. Read the tip and send it.
 4. Go back to the phone and reply `YES`, then `1`.
@@ -110,12 +110,12 @@ To connect real WhatsApp, follow [WIRING.md](WIRING.md).
 
 | ID | The system must |
 |---|---|
-| FR1 | Let a family join with `JOIN` (optionally picking a tip day) and leave with `STOP` |
+| FR1 | Let a family join with `JOIN` (or by booking on the website) and leave with `STOP` |
 | FR2 | Let the team enter prices and sizes for five foods at two markets |
 | FR3 | Warn about prices that look like typing mistakes |
 | FR4 | Produce one tip from the week's prices |
 | FR5 | Require a person to check the tip before it is sent |
-| FR6 | Send the tip to every joined family on their chosen day, and retry only failed ones |
+| FR6 | Send the tip to every joined family, and retry only failed ones |
 | FR7 | Record YES/NO answers and whether the family bought differently |
 | FR8 | Take demo bookings from the website |
 
@@ -143,6 +143,8 @@ Copy `.env.example` to `.env`. Test mode works without it.
 | `BACKEND_URL` | empty | Empty uses the stand-in backend |
 | `BACKEND_KEY`, `BOT_KEY` | empty | Shared keys, at least 20 characters |
 | `GROQ_API_KEY` | empty | Turns on the optional AI tip writer |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | The Groq model that words the tips |
+| `DEMO_PHONES` | empty | The team's own numbers, with commas between them. Each booking from one gets the welcome and a tip, every time |
 | `WEBSITE_ORIGIN` | empty | Address of a separately hosted website |
 | `TRUST_PROXY` | `no` | `yes` only behind a proxy |
 | `SEND_EXAMPLES_LIVE` | `no` | Keep `no` when real families have joined |
