@@ -73,7 +73,7 @@ const text = fullMessage(tip, '16 December 2026', false); // true = label as exa
 | `src/standin.ts` | The six contract calls, in about 60 lines. Copy its answers. |
 | `src/start.ts` | Routes: the six `/bot/...` calls, the team page API (`/api/...`), the demo form (`/api/book-demo`), and starting the rate feed |
 | `src/tips.ts` | Weekly prices, monthly history, the tip, approval, sending with retries, counts |
-| `src/bookings.ts` | Demo bookings: checks the phone number, sends the welcome message straight away and adds them to the weekly tips |
+| `src/bookings.ts` | Demo bookings: checks the phone number, sends the welcome message and this week's tip straight away, and adds them to the weekly tips. `DEMO_PHONES` numbers can book again and again |
 | `tip-writer/` | The optional AI tip writer: your Groq key goes in `.env`, the instruction in `prompt.md` |
 | `src/db.ts` | The SQLite tables. A good start for your own schema |
 | `public/team.html`, `public/team.ts` | The team page |

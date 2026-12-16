@@ -80,6 +80,7 @@ export function start(config: Config, whatsapp: WhatsApp, db: Db = openDb(config
     stopRates = rates.start();
   }
   const book = rates;
+  const demo = bookings.demoPhones();
   tips.useRates(() => book.months());
   const extra: Extra = {
     files: {
@@ -95,8 +96,8 @@ export function start(config: Config, whatsapp: WhatsApp, db: Db = openDb(config
     // They get the welcome message straight away and join the weekly tips (src/bookings.ts).
     publicApi: {
       'POST /api/book-demo': ({ body }) => {
-        const { id } = bookings.book(db, body);
-        void bookings.welcome(db, whatsapp, id);
+        const { id, phone } = bookings.book(db, body);
+        void bookings.welcome(db, whatsapp, id, new Date(), demo.has(phone));
         return { ok: true };
       }
     },

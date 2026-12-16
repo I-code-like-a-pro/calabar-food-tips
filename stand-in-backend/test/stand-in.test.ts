@@ -257,6 +257,37 @@ test('demo bookings: welcomed on WhatsApp straight away and joined to the weekly
   assert.equal(count(db, 'SELECT COUNT(*) AS n FROM bookings WHERE phone IS NOT NULL OR address IS NOT NULL'), 0);
 });
 
+test("a booking gets this week's tip straight away; a demo number gets the welcome and a tip every time it books", async () => {
+  const db = setUp(), whatsapp = createTest(), standIn = createStandIn(db, () => NOW);
+  const demo = bookings.demoPhones({ DEMO_PHONES: '0812 000 0001, not a number' });
+  assert.deepEqual([...demo], ['+2348120000001'], 'set on the host, not in the code');
+  const bookAndWelcome = async (name: string, phone: string) => {
+    const booked = bookings.book(db, { name, phone }, NOW);
+    await bookings.welcome(db, whatsapp, booked.id, NOW, demo.has(booked.phone));
+    return whatsapp.chat(booked.phone).map(m => m.text);
+  };
+  const draft = tips.weekView(db, false, NOW).tip!.message;
+
+  // Before the team sends this week's tip: a family gets the welcome only, the demo number gets the tip as well.
+  assert.equal((await bookAndWelcome('Ada Obi', '0803 123 4567')).length, 1);
+  const demoChat = await bookAndWelcome('Team Demo', '0812 000 0001');
+  assert.deepEqual([demoChat.length, demoChat[1]], [2, draft]);
+  assert.equal(count(db, 'SELECT COUNT(*) AS n FROM tips'), 0, 'showing it to the demo number does not send it to anyone else');
+
+  // After it is sent, a new family gets it straight after the welcome, and their YES is counted.
+  assert.equal((await send(db, whatsapp)).sent, 2);
+  const bassey = await bookAndWelcome('Bassey Eyo', '0805 765 4321');
+  assert.deepEqual([bassey.length, bassey[1]], [2, draft]);
+  assert.equal(await standIn.answer('+2348057654321', 'yes'), 'saved');
+
+  // Booking again: a family gets nothing more; the demo number gets the welcome and the tip again.
+  assert.equal((await bookAndWelcome('Ada Obi', '0803 123 4567')).length, 2, 'Ada: the welcome, then the tip sent to every family');
+  const again = await bookAndWelcome('Team Demo', '0812 000 0001');
+  assert.equal(again.length, 5, 'welcome + tip, the weekly tip, then welcome + tip again');
+  assert.match(again[3], /Thanks for booking a demo/);
+  assert.equal(again[4], draft);
+});
+
 test('the website, the model and the booking form are open to all; invitations need the password', async () => {
   const db = setUp(null), whatsapp = createTest();
   const { backend, extra } = start(LIVE, whatsapp, db, new RateBook());
