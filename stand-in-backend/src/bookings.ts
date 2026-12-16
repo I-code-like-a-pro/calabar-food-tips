@@ -34,7 +34,7 @@ export function list(db: Db) {
 }
 
 export const invitation = (name: string) => `Hello ${name.split(' ')[0]}. Thank you for booking a Cort demo.
-Cort sends one free food tip a week on WhatsApp, to help your money go further.
+Cort sends one free food tip a week on WhatsApp, to help your family afford the food it needs.
 Reply JOIN to start. Reply STOP and we delete your number.`;
 
 export async function invite(db: Db, whatsapp: Pick<WhatsApp, 'sendTip' | 'status'>, id: unknown, now: Date = new Date()) {

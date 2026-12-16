@@ -4,7 +4,7 @@ Hackathon project. Written 12 December 2026. **Starting city: Calabar** (changed
 
 ## What we are building
 
-A free WhatsApp message, once a week, that tells a Calabar family **what to buy, what to delay and what to swap**, based on this week's market prices.
+A free WhatsApp message, once a week, that tells a Calabar family **what to buy, what to delay and what to swap**, based on this week's market prices, so the family can still afford enough to eat.
 
 We are not building a price list or an app to download.
 
@@ -12,6 +12,7 @@ We are not building a price list or an app to download.
 
 ## The problem
 
+- **The main aim (project lead, 16 December 2026):** food prices keep rising while salaries stay the same, so the same pay buys less food. Many average families cannot afford enough to eat: they eat smaller portions, skip meals or go hungry. Cort is built to help them still afford to eat, and eat enough. Saving money is only a side effect, for families whose situation is less tight. Pitch it this way, not as a savings tool.
 - Food prices in Cross River State were reported up 16.3% in a year in October 2026, against about 19% nationally ([Nairametrics, citing NBS](https://nairametrics.com/2026/11/17/top-10-most-affordable-states-to-live-in-nigeria-in-october-2026/)). Don't use the 31% figure from earlier drafts: that was Lagos.
 - Prices also fall. Nationally, garri fell about 40% and beans about 45% in the year to April 2026 ([Nairametrics, citing NBS](https://nairametrics.com/2026/06/02/nbs-garri-prices-tumble-39-8-beans-fall-44-8-in-april-2026/)). Telling a family to stock up at the wrong time costs them money.
 
@@ -19,7 +20,7 @@ We are not building a price list or an app to download.
 
 | Topic | Decision |
 |---|---|
-| User | Squeezed Calabar households with a little room to change what they buy |
+| User | Average Calabar families whose pay no longer buys enough food, with a little room to change what they buy |
 | Price | Free for families. No paid partners |
 | Promise | Advice on what to do this week. A prediction from our price model only for garri (90% bar) and rice (80% bar). Otherwise a swap |
 | Channel | One short WhatsApp message a week |

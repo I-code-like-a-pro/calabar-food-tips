@@ -1,6 +1,6 @@
 # Cort
 
-One free WhatsApp message a week that helps struggling Calabar families choose what to buy.
+One free WhatsApp message a week that helps struggling Calabar families afford the food they need.
 
 Built for the TCC Hackathon 2026, "Solve Local Problems with Global Solutions".
 
@@ -8,7 +8,9 @@ Built for the TCC Hackathon 2026, "Solve Local Problems with Global Solutions".
 
 ## The problem
 
-Food prices in Cross River State rose about 16% in the year to October 2026 ([Nairametrics, citing NBS](https://nairametrics.com/2026/11/17/top-10-most-affordable-states-to-live-in-nigeria-in-october-2026/)). Many families spend all their food money and have nothing left to save.
+Food prices in Cross River State rose about 16% in the year to October 2026 ([Nairametrics, citing NBS](https://nairametrics.com/2026/11/17/top-10-most-affordable-states-to-live-in-nigeria-in-october-2026/)). For many families, salaries stayed the same. The same pay buys less food, so the food money runs out before the family has eaten enough: some eat smaller portions, skip meals or go hungry.
+
+**Our main aim** is to help these families still afford to eat, and eat enough. Saving money is a side effect, for families whose situation is less tight.
 
 ## What it does
 
