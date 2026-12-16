@@ -346,7 +346,7 @@ Without `ADMIN_PASSWORD`, the pages are open only on the computer running the ap
 │   └── test/
 ├── website/               built public website
 ├── website-demo/          source of the Book a demo page
-└── tip-page/              the first one-page tip maker, from early in the sprint
+└── tip-page/              the first one-page tip maker, from before the sprint
 ```
 
 **Stack:** TypeScript on Node.js, SQLite (built into Node), [Baileys](https://github.com/WhiskeySockets/Baileys) and [qrcode](https://github.com/soldair/node-qrcode). The Book a demo page uses React, Vite, Tailwind CSS, shadcn/ui, react-hook-form and zod. Training uses Python, NumPy and scikit-learn.
@@ -383,10 +383,11 @@ The tests cover the tip rules, the match between the Python and TypeScript model
 
 The sprint began on Monday 14 December 2026 at 4:00 PM.
 
-Cort is a new project: it does not build on an existing one. All of it was built during the sprint, starting with the first commit on Tuesday 15 December 2026:
+Cort is a new project, made for this hackathon: it does not build on an existing one.
 
-- The idea, the research and the first prediction test
-- The first tip rules and a one-page tip maker (`tip-page/`), which became the team page
+**Before the sprint** (the hackathon allowed teams to start early): the idea and research, the first prediction test, the first tip rules (JavaScript then), and a one-page tip maker (`tip-page/`) that only made text to copy.
+
+**During the sprint:**
 
 - The WhatsApp bot, with joining, leaving, tips and replies
 - Two ways to reach WhatsApp: Baileys and Meta's Cloud API
