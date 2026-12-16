@@ -14,7 +14,7 @@ import * as tips from '../src/tips.ts';
 import * as bookings from '../src/bookings.ts';
 import { addressFor } from '../../bot/src/whatsapp.ts';
 import { RateBook, type RateStatus } from '../../model/rates.ts';
-import { checkWording, writerSettings } from '../tip-writer/writer.ts';
+import { checkWording, styleHint, writerSettings } from '../tip-writer/writer.ts';
 
 const NOW = new Date('2026-12-16T10:00:00Z'); // a Wednesday
 const BACKEND_KEY = 'backend-key-at-least-20-characters';
@@ -307,10 +307,16 @@ test('the AI tip writer is off without a key, and its wording must keep the fact
   assert.equal(checkWording(market, ' "Rice costs ₦500 less per kg at *Watt Market* this week." '), 'Rice costs ₦500 less per kg at *Watt Market* this week.');
   assert.equal(checkWording(market, 'Rice is cheaper at Watt Market.'), null, 'a dropped price is refused');
   assert.equal(checkWording(market, 'Rice is ₦500 less at Watt Market. Stock up now!'), null, '"stock up" is refused');
-  assert.equal(checkWording(market, 'x'.repeat(401) + '₦500'), null, 'too long is refused');
+  assert.equal(checkWording(market, 'x'.repeat(451) + '₦500'), null, 'too long is refused');
   const predict = { kind: 'predict', message: 'Garri will likely cost more. It was right 9 times in 10 before, so it can be wrong.', why: '' };
   assert.equal(checkWording(predict, 'Garri will likely cost more. Right 9 times in 10.'), null, 'a prediction must say it can be wrong');
   assert.ok(checkWording(predict, 'Garri may soon cost more. Our model was right 9 times in 10, but it can be wrong.'));
+  assert.ok(checkWording(predict, 'Good morning! 👋 Garri will likely cost more soon, so *buy what you need now*. Our model has been right 9 times out of 10, but it can still be wrong.'), '"out of 10" and "can still be wrong" are fine');
+  assert.equal(checkWording(predict, 'Garri will cost more. Right 8 times out of 10, but it can be wrong.'), null, 'a changed number is refused');
+  // Each week gets a different style hint, so the messages do not read like a template.
+  const saturday = new Date('2026-12-19T07:00:00');
+  assert.match(styleHint(saturday, () => 0), /greeting "Good morning!"; angle: so the family does not have to cut down on meals; today is Saturday/);
+  assert.notEqual(styleHint(saturday, () => 0), styleHint(saturday, () => 0.99));
 });
 
 test('the AI wording shows on the team page once ready, is what gets sent, and the fixed wording is kept if the AI fails', async () => {

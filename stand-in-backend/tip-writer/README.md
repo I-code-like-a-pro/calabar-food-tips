@@ -25,14 +25,16 @@ Then restart the app. The model must support chat (an "Instruct" or "Chat" model
 
 Edit `prompt.md`. It is the instruction the AI gets with every tip. Restart the app after changing it.
 
+**Every week sounds different.** With each tip the AI also gets a style hint, picked at random in `writer.ts` (`styleHint`): a greeting, an angle on why the tip matters to the family (for example "so the family does not have to cut down on meals"), and the day of the week. So families get a fresh, natural message each week, not a template. Add greetings or angles to the lists in `writer.ts` to widen the mix.
+
 ## What keeps it safe
 
 - **A person still reads and approves every tip** on the team page before it is sent. The page says when the AI worded it.
 - The AI's wording is thrown away, and the fixed wording used instead, if it:
-  - drops or changes any price (₦), percentage or "N times in 10"
+  - drops or changes any price (₦), percentage or "N times in 10" ("N times out of 10" is fine)
   - says "stock up", "guarantee" or "will definitely", or has a link
   - is a prediction that does not say it can be wrong
-  - is empty or longer than 400 characters
+  - is empty or longer than 450 characters
 - If Hugging Face is slow (over 20 seconds), down, or the key is wrong, the fixed wording is used and the app carries on.
 - The date line and "Did this help? Reply YES or NO." are always added by the app, not the AI.
 
